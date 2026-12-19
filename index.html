@@ -1,1720 +1,1180 @@
-function cariAnggotaReset() {
-  var keyword = String(document.getElementById('searchAnggotaInput').value || '').trim();
-  var status = String(document.getElementById('filterStatusAnggota').value || 'Semua');
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KARTANU MWC NU Pancatengah (320604)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
 
-  if (!isGasEnvironment) {
-    renderAnggotaList(keyword, status);
-    return;
-  }
+    :root {
+      --primary: #0f5c4d;
+      --primary-light: #e6f3f1;
+      --primary-dark: #0a4035;
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --text: #1a2421;
+      --text-muted: #5c6b66;
+      --border: #dce5e2;
+      --accent: #d4af37;
+      --radius: 16px;
+      --shadow: 0 4px 14px rgba(15, 92, 77, 0.08);
+    }
 
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.status === 'success') {
-        appState.anggotaList = res.items || [];
-        appState.anggotaOffset = appState.anggotaList.length;
-        appState.anggotaHasMore = Boolean(res.hasMore);
-        renderAnggotaList();
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 48px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #ffffff;
+      padding: 20px 16px 26px;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      opacity: 0.88;
+    }
+
+    .btn-header {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-header:hover {
+      background: rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+    }
+
+    /* Navigasi Tab */
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      background: #ffffff;
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+    }
+
+    .nav-tab {
+      flex: 1;
+      min-width: 130px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .nav-tab.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(15, 92, 77, 0.22);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Status Card */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    /* Search Bar */
+    .search-box {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .input-control {
+      flex: 1;
+      min-width: 220px;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.92rem;
+      background: #ffffff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 92, 77, 0.14);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: #d6ebe7;
+    }
+
+    /* Section Header */
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+
+    .section-head h2 {
+      font-size: 1.1rem;
+      color: var(--primary-dark);
+    }
+
+    /* Berita Grid */
+    .berita-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .berita-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .berita-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 22px rgba(15, 92, 77, 0.12);
+    }
+
+    .berita-thumb {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+      background: var(--primary-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .berita-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .berita-badge {
+      display: inline-block;
+      align-self: flex-start;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    .berita-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+
+    .berita-meta {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .berita-excerpt {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      flex: 1;
+    }
+
+    .berita-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    /* Pratinjau Kartu KARTANU Resmi CR80 */
+    .kartu-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .kartanu-card {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(160deg, #ffffff 0%, #eef6f4 100%);
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid var(--primary);
+      box-shadow: 0 12px 30px rgba(10, 64, 53, 0.16);
+    }
+
+    .kartu-header {
+      background: linear-gradient(135deg, #0a4035 0%, #0f5c4d 100%);
+      color: #ffffff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .kartu-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: var(--primary-dark);
+      font-weight: 800;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--accent);
+      flex-shrink: 0;
+    }
+
+    .kartu-header-text h3 {
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      line-height: 1.2;
+    }
+
+    .kartu-header-text p {
+      font-size: 0.65rem;
+      opacity: 0.9;
+      margin-top: 2px;
+    }
+
+    .kartu-body {
+      padding: 14px;
+      display: flex;
+      gap: 12px;
+    }
+
+    .kartu-photo-col {
+      width: 82px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kartu-photo {
+      width: 82px;
+      height: 102px;
+      border-radius: 8px;
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary-dark);
+      font-weight: 800;
+      font-size: 1.3rem;
+    }
+
+    .kartu-status {
+      font-size: 0.62rem;
+      font-weight: 800;
+      background: #dff3ea;
+      color: #0a4035;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-align: center;
+      width: 100%;
+    }
+
+    .kartu-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .kartu-no {
+      display: inline-block;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      letter-spacing: 0.4px;
+    }
+
+    .kartu-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.74rem;
+    }
+
+    .kartu-table td {
+      padding: 2px 0;
+      vertical-align: top;
+    }
+
+    .kartu-table .lbl {
+      width: 58px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kartu-table .val {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .kartu-footer {
+      background: #e6f3f1;
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .kartu-barcode {
+      flex: 1;
+    }
+
+    .kartu-qr {
+      width: 44px;
+      height: 44px;
+      background: #ffffff;
+      padding: 3px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 26, 22, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      width: 100%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-close {
+      background: #eef3f2;
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .share-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-wa {
+      background: #25d366;
+      color: #ffffff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1a2421;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 2000;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      background: #ffffff;
+      border-radius: var(--radius);
+      border: 1px dashed var(--border);
+      color: var(--text-muted);
+    }
+
+    @media print {
+      .header, .nav-tabs, .stats-row, .search-box, .section-head, .btn-primary, .btn-secondary {
+        display: none !important;
       }
-    })
-    .getAnggotaPaginated({ limit: 12, offset: 0, search: keyword, status: status });
-}
-
-function loadMoreAnggota() {
-  var keyword = String(document.getElementById('searchAnggotaInput').value || '').trim();
-  var status = String(document.getElementById('filterStatusAnggota').value || 'Semua');
-  if (!isGasEnvironment) return;
-
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.status === 'success') {
-        appState.anggotaList = appState.anggotaList.concat(res.items || []);
-        appState.anggotaOffset = appState.anggotaList.length;
-        appState.anggotaHasMore = Boolean(res.hasMore);
-        renderAnggotaList();
+      body {
+        background: #ffffff;
       }
-    })
-    .getAnggotaPaginated({ limit: 12, offset: appState.anggotaOffset, search: keyword, status: status });
-}
-
-function renderAnggotaList(localKeyword, localStatus) {
-  var container = document.getElementById('anggotaListContainer');
-  var list = appState.anggotaList;
-
-  if (!isGasEnvironment && (localKeyword || (localStatus && localStatus !== 'Semua'))) {
-    var kw = (localKeyword || '').toLowerCase();
-    list = list.filter(function(item) {
-      var okStat = (!localStatus || localStatus === 'Semua' || item.statusVerifikasi === localStatus);
-      var gab = (item.namaLengkap + ' ' + item.desaRanting + ' ' + item.banomLembaga).toLowerCase();
-      return okStat && (kw === '' || gab.indexOf(kw) !== -1);
-    });
-  }
-
-  if (list.length === 0) {
-    container.innerHTML = '<div class="card-box" style="text-align:center; color:var(--text-secondary); font-size:12px;">Data warga tidak ditemukan.</div>';
-    document.getElementById('btnLoadMoreAnggota').style.display = 'none';
-    return;
-  }
-
-  var html = '';
-  for (var i = 0; i < list.length; i++) {
-    var m = list[i];
-    var isVer = (m.statusVerifikasi === 'Terverifikasi');
-    var inisial = escapeHtml(m.namaLengkap.substring(0, 2).toUpperCase());
-
-    html += '<div class="member-item">' +
-      '<div class="member-top">' +
-        '<div class="member-thumb">' + inisial + '</div>' +
-        '<div class="member-info">' +
-          '<div class="member-nama">' + escapeHtml(m.namaLengkap) + '</div>' +
-          '<div class="member-sub">Ranting ' + escapeHtml(m.desaRanting) + ' • ' + escapeHtml(m.banomLembaga) + '</div>' +
-          '<span class="status-pill ' + (isVer ? 'status-verified' : 'status-pending') + '">' + escapeHtml(m.statusVerifikasi) + '</span>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
-  }
-
-  container.innerHTML = html;
-  document.getElementById('btnLoadMoreAnggota').style.display = appState.anggotaHasMore ? 'inline-flex' : 'none';
-}
-
-/**
- * ========================================================================
- * TABEL ADMIN MODE LAPTOP
- * ========================================================================
- */
-function debounceCariAdmin() {
-  clearTimeout(appState.searchTimer);
-  appState.searchTimer = setTimeout(function() {
-    cariAnggotaAdminReset();
-  }, 350);
-}
-
-function cariAnggotaAdminReset() {
-  var keyword = String(document.getElementById('admSearchInput').value || '').trim();
-  var status = String(document.getElementById('admFilterStatus').value || 'Semua');
-  var ranting = String(document.getElementById('admFilterRanting').value || 'Semua');
-
-  if (!isGasEnvironment) {
-    renderAdminLaptopTable(keyword, status, ranting);
-    return;
-  }
-
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.status === 'success') {
-        appState.anggotaList = res.items || [];
-        appState.anggotaOffset = appState.anggotaList.length;
-        appState.anggotaHasMore = Boolean(res.hasMore);
-        renderAdminLaptopTable('', 'Semua', ranting);
+      .kartanu-card {
+        box-shadow: none;
+        margin: 0 auto;
       }
-    })
-    .getAnggotaPaginated({ limit: 20, offset: 0, search: keyword, status: status });
-}
+    }
+  </style>
+</head>
+<body>
 
-function loadMoreAnggotaAdmin() {
-  var keyword = String(document.getElementById('admSearchInput').value || '').trim();
-  var status = String(document.getElementById('admFilterStatus').value || 'Semua');
-  if (!isGasEnvironment) return;
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1>KARTANU MWC NU Pancatengah</h1>
+        <p>Kode Wilayah: 320604 &bull; Portal Informasi &amp; Layanan Keanggotaan</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-header" onclick="bukaModalDaftar()">+ Daftar Anggota</button>
+      </div>
+    </div>
+  </header>
 
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.status === 'success') {
-        appState.anggotaList = appState.anggotaList.concat(res.items || []);
-        appState.anggotaOffset = appState.anggotaList.length;
-        appState.anggotaHasMore = Boolean(res.hasMore);
-        renderAdminLaptopTable();
+  <main class="container">
+    <!-- Navigasi Utama -->
+    <nav class="nav-tabs" aria-label="Navigasi Utama">
+      <button class="nav-tab active" id="tabBtn-beranda" onclick="gantiTab('beranda')">Beranda &amp; Berita</button>
+      <button class="nav-tab" id="tabBtn-kartanu" onclick="gantiTab('kartanu')">Pratinjau KARTANU</button>
+    </nav>
+
+    <!-- Panel 1: Beranda & Berita -->
+    <section id="tabPanel-beranda" class="tab-panel active">
+      <section class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Total Anggota Terdaftar</div>
+          <div class="stat-value" id="statAnggota">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Berita &amp; Kegiatan</div>
+          <div class="stat-value" id="statBerita">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Status Koneksi API</div>
+          <div class="stat-value" id="statKoneksi" style="font-size:1.05rem;">Menghubungkan...</div>
+        </div>
+      </section>
+
+      <form class="search-box" onsubmit="event.preventDefault(); cariBerita();">
+        <input type="text" id="inputCariBerita" class="input-control" placeholder="Cari berita atau kegiatan MWC NU...">
+        <button type="submit" class="btn-primary">Cari</button>
+      </form>
+
+      <div class="section-head">
+        <h2>Berita &amp; Informasi Terbaru</h2>
+        <button class="btn-secondary" onclick="muatDataAwal()">Muat Ulang</button>
+      </div>
+      <div id="beritaContainer" class="berita-grid"></div>
+    </section>
+
+    <!-- Panel 2: Pratinjau KARTANU -->
+    <section id="tabPanel-kartanu" class="tab-panel">
+      <div class="section-head">
+        <h2>Pratinjau Kartu Tanda Anggota NU (CR80)</h2>
+        <button class="btn-secondary" onclick="window.print()">Cetak Kartu</button>
+      </div>
+
+      <form class="search-box" onsubmit="event.preventDefault(); perbaruiKartuDariForm();">
+        <input type="text" id="krtInputNama" class="input-control" placeholder="Nama Lengkap" value="H. Ahmad Fauzi">
+        <input type="text" id="krtInputRanting" class="input-control" placeholder="Desa / Ranting" value="Pancatengah">
+        <button type="submit" class="btn-primary">Terapkan</button>
+      </form>
+
+      <div class="kartu-wrapper">
+        <div id="kartuPreviewBox"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Detail Berita & Share -->
+  <div id="modalBerita" class="modal-overlay" onclick="tutupModalOverlay(event, 'modalBerita')">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <span id="detailKategori" class="berita-badge">Umum</span>
+          <h3 id="detailJudul" style="font-size:1.2rem; color:var(--text); margin-top:4px;">Judul Berita</h3>
+          <div id="detailMeta" class="berita-meta" style="margin-top:4px; margin-bottom:0;"></div>
+        </div>
+        <button class="modal-close" onclick="tutupModal('modalBerita')">&times;</button>
+      </div>
+      <div id="detailGambarWrap" style="margin-bottom:14px;"></div>
+      <div id="detailIsi" style="font-size:0.95rem; color:var(--text); white-space:pre-line;"></div>
+
+      <div class="share-bar">
+        <button class="btn-primary" onclick="shareBeritaAktif()">Bagikan Berita</button>
+        <button class="btn-wa" onclick="shareKeWhatsApp()">Share WhatsApp</button>
+        <button class="btn-secondary" onclick="salinLinkBeritaAktif()">Salin Tautan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pendaftaran Anggota -->
+  <div id="modalDaftar" class="modal-overlay" onclick="tutupModalOverlay(event, 'modalDaftar')">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="font-size:1.15rem; color:var(--primary-dark);">Pendaftaran Anggota KARTANU</h3>
+        <button class="modal-close" onclick="tutupModal('modalDaftar')">&times;</button>
+      </div>
+      <form onsubmit="event.preventDefault(); kirimDaftarAnggota();" style="display:flex; flex-direction:column; gap:12px;">
+        <input type="text" id="regNik" class="input-control" placeholder="NIK (16 digit)" required>
+        <input type="text" id="regNama" class="input-control" placeholder="Nama Lengkap" required>
+        <input type="text" id="regRanting" class="input-control" placeholder="Asal Ranting / Desa" required>
+        <input type="text" id="regHp" class="input-control" placeholder="Nomor WhatsApp Aktif" required>
+        <button type="submit" id="btnKirimDaftar" class="btn-primary">Kirim Pendaftaran</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /**
+     * KONFIGURASI MIGRASI GITHUB & VERCEL:
+     * Tempelkan URL Web App Google Apps Script Anda (hasil Deploy -> Web App) di bawah ini.
+     * Jika dikosongkan, aplikasi otomatis berjalan dalam Mode Pratinjau dengan data contoh.
+     */
+    var GAS_API_URL = '';
+
+    var STATE = {
+      berita: [],
+      beritaAktif: null,
+      kartuAktif: {
+        nomorAnggota: '001.320604.2026',
+        nama: 'H. Ahmad Fauzi',
+        nik: '3206041205850001',
+        ranting: 'Pancatengah',
+        banom: 'Pengurus MWC NU',
+        status: 'TERVERIFIKASI'
       }
-    })
-    .getAnggotaPaginated({ limit: 20, offset: appState.anggotaOffset, search: keyword, status: status });
-}
+    };
 
-function renderAdminLaptopTable(localKeyword, localStatus, localRanting) {
-  var tbody = document.getElementById('adminTableBody');
-  if (!tbody) return;
-  var list = appState.anggotaList;
+    var SAMPLE_BERITA = [
+      {
+        ID: 'BRT-001',
+        Judul: 'Pelayanan Pembuatan KARTANU MWC NU Pancatengah Dibuka',
+        Kategori: 'Pengumuman',
+        Penulis: 'Sekretariat MWC NU',
+        Tanggal: '19/12/2026',
+        Gambar: '',
+        Isi: 'Warga Nahdliyin se-Kecamatan Pancatengah kini dapat mendaftar KARTANU secara daring melalui portal resmi ini. Pastikan NIK dan asal ranting diisi dengan benar agar proses verifikasi berjalan cepat.'
+      },
+      {
+        ID: 'BRT-002',
+        Judul: 'Rapat Koordinasi Pengurus Ranting Se-Pancatengah',
+        Kategori: 'Kegiatan',
+        Penulis: 'Admin MWC NU',
+        Tanggal: '18/12/2026',
+        Gambar: '',
+        Isi: 'Rapat koordinasi membahas penguatan pendataan anggota KARTANU, konsolidasi program UPZIS LAZISNU, serta jadwal Lailatul Ijtima tingkat kecamatan.'
+      }
+    ];
 
-  var kw = (localKeyword || '').toLowerCase();
-  list = list.filter(function(item) {
-    var okStat = (!localStatus || localStatus === 'Semua' || item.statusVerifikasi === localStatus);
-    var okRant = (!localRanting || localRanting === 'Semua' || item.desaRanting === localRanting);
-    var gab = (item.nomorAnggota + ' ' + item.namaLengkap + ' ' + item.nik + ' ' + item.desaRanting).toLowerCase();
-    return okStat && okRant && (kw === '' || gab.indexOf(kw) !== -1);
-  });
+    /**
+     * Helper Notifikasi Toast (pengganti alert)
+     */
+    function showToast(pesan) {
+      var el = document.getElementById('toast');
+      el.textContent = pesan;
+      el.classList.add('show');
+      setTimeout(function() {
+        el.classList.remove('show');
+      }, 2800);
+    }
 
-  if (list.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:18px; color:var(--text-secondary);">Tidak ada data anggota yang sesuai filter.</td></tr>';
-    document.getElementById('btnAdmLoadMore').style.display = 'none';
-    return;
-  }
+    /**
+     * Navigasi antar Tab
+     */
+    function gantiTab(namaTab) {
+      var tabs = ['beranda', 'kartanu'];
+      for (var i = 0; i < tabs.length; i++) {
+        var btn = document.getElementById('tabBtn-' + tabs[i]);
+        var panel = document.getElementById('tabPanel-' + tabs[i]);
+        if (btn) btn.classList.remove('active');
+        if (panel) panel.classList.remove('active');
+      }
+      var activeBtn = document.getElementById('tabBtn-' + namaTab);
+      var activePanel = document.getElementById('tabPanel-' + namaTab);
+      if (activeBtn) activeBtn.classList.add('active');
+      if (activePanel) activePanel.classList.add('active');
 
-  var rowsHtml = '';
-  for (var i = 0; i < list.length; i++) {
-    var m = list[i];
-    var isChecked = appState.selectedBatchIds.indexOf(m.nomorAnggota) !== -1;
-    var isVer = (m.statusVerifikasi === 'Terverifikasi');
+      if (namaTab === 'kartanu') {
+        renderKartuPreview();
+      }
+    }
 
-    var avatarHtml = isValidImageUrl(m.fotoBase64Url)
-      ? '<img src="' + escapeHtml(m.fotoBase64Url) + '" alt="Foto" style="width:36px; height:44px; object-fit:cover; border-radius:6px; border:1px solid var(--emerald-border);">'
-      : '<div style="width:36px; height:44px; border-radius:6px; background:var(--emerald-pastel); color:var(--emerald-dark); font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center;">' + escapeHtml(m.namaLengkap.substring(0, 2).toUpperCase()) + '</div>';
+    /**
+     * Helper Fetch API ke Google Apps Script Web App
+     */
+    function apiGet(paramsObj) {
+      var query = Object.keys(paramsObj).map(function(k) {
+        return encodeURIComponent(k) + '=' + encodeURIComponent(paramsObj[k]);
+      }).join('&');
+      var url = GAS_API_URL + '?' + query;
+      return fetch(url, { method: 'GET' }).then(function(res) {
+        return res.json();
+      });
+    }
 
-    var verifAction = !isVer
-      ? '<button type="button" class="mini-btn primary" onclick="ubahStatusAnggota(\'' + escapeHtml(m.nomorAnggota) + '\', \'Terverifikasi\')">Verifikasi</button>'
-      : '<button type="button" class="mini-btn" onclick="cetakKartuSatuan(\'' + escapeHtml(m.nomorAnggota) + '\')">Cetak</button>';
+    function apiPost(payload) {
+      return fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }).then(function(res) {
+        return res.json();
+      });
+    }
 
-    rowsHtml += '<tr class="' + (isChecked ? 'row-selected' : '') + '">' +
-      '<td style="text-align:center;"><input type="checkbox" class="batch-checkbox" ' + (isChecked ? 'checked' : '') + ' onchange="toggleBatchSelect(\'' + escapeHtml(m.nomorAnggota) + '\')"></td>' +
-      '<td>' +
-        '<div style="display:flex; align-items:center; gap:9px;">' +
-          avatarHtml +
-          '<div>' +
-            '<div style="font-weight:700; color:var(--text-primary);">' + escapeHtml(m.namaLengkap) + '</div>' +
-            '<div style="font-size:10.5px; color:var(--text-secondary);">HP: ' + escapeHtml(m.noHp) + '</div>' +
+    /**
+     * Memuat data awal saat halaman dibuka
+     */
+    function muatDataAwal() {
+      var statKoneksi = document.getElementById('statKoneksi');
+
+      // Aman untuk Vercel / browser lokal tanpa Google Apps Script
+      if (!GAS_API_URL) {
+        statKoneksi.textContent = 'Mode Pratinjau';
+        STATE.berita = SAMPLE_BERITA.slice();
+        document.getElementById('statAnggota').textContent = '128';
+        document.getElementById('statBerita').textContent = String(STATE.berita.length);
+        renderDaftarBerita(STATE.berita);
+        renderKartuPreview();
+        return;
+      }
+
+      statKoneksi.textContent = 'Memuat...';
+      apiGet({ action: 'getInitialData' })
+        .then(function(res) {
+          if (res && res.success) {
+            STATE.berita = res.berita || [];
+            document.getElementById('statAnggota').textContent = String(res.totalAnggota || 0);
+            document.getElementById('statBerita').textContent = String(STATE.berita.length);
+            statKoneksi.textContent = 'Terhubung';
+            renderDaftarBerita(STATE.berita);
+            renderKartuPreview();
+            cekParameterUrlBerita();
+          } else {
+            statKoneksi.textContent = 'Gagal Memuat';
+            showToast((res && res.message) ? res.message : 'Gagal mengambil data.');
+          }
+        })
+        .catch(function() {
+          statKoneksi.textContent = 'Offline / Error';
+          showToast('Tidak dapat terhubung ke server Apps Script.');
+        });
+    }
+
+    /**
+     * Render daftar berita menggunakan String Concatenation klasik
+     */
+    function renderDaftarBerita(list) {
+      var container = document.getElementById('beritaContainer');
+      if (!list || list.length === 0) {
+        container.innerHTML =
+          '<div class="empty-state" style="grid-column: 1 / -1;">' +
+          'Belum ada berita yang ditemukan.' +
+          '</div>';
+        return;
+      }
+
+      var html = '';
+      for (var i = 0; i < list.length; i++) {
+        var b = list[i];
+        var id = String(b.ID || b.id || ('idx-' + i));
+        var judul = String(b.Judul || b.judul || 'Tanpa Judul');
+        var kategori = String(b.Kategori || b.kategori || 'Umum');
+        var isi = String(b.Isi || b.isi || '');
+        var gambar = String(b.Gambar || b.gambar || '');
+        var penulis = String(b.Penulis || b.penulis || 'Admin MWC NU');
+        var tanggal = String(b.Tanggal || b.tanggal || '');
+        var excerpt = isi.length > 110 ? (isi.substring(0, 110) + '...') : isi;
+
+        var thumbHtml = gambar
+          ? '<img class="berita-thumb" src="' + escapeHtml(gambar) + '" alt="' + escapeHtml(judul) + '">'
+          : '<div class="berita-thumb">MWC NU Pancatengah</div>';
+
+        html +=
+          '<article class="berita-card">' +
+            thumbHtml +
+            '<div class="berita-body">' +
+              '<span class="berita-badge">' + escapeHtml(kategori) + '</span>' +
+              '<h3 class="berita-title">' + escapeHtml(judul) + '</h3>' +
+              '<div class="berita-meta">' + escapeHtml(penulis) + (tanggal ? (' &bull; ' + escapeHtml(tanggal)) : '') + '</div>' +
+              '<p class="berita-excerpt">' + escapeHtml(excerpt) + '</p>' +
+              '<div class="berita-actions">' +
+                '<button class="btn-primary" style="flex:1; padding:8px 12px; font-size:0.82rem;" onclick="bukaDetailBerita(\'' + escapeAttr(id) + '\')">Baca</button>' +
+                '<button class="btn-secondary" onclick="shareBeritaById(\'' + escapeAttr(id) + '\')">Bagikan</button>' +
+              '</div>' +
+            '</div>' +
+          '</article>';
+      }
+      container.innerHTML = html;
+    }
+
+    /**
+     * Generator SVG Barcode & QR Code sederhana untuk Kartu KARTANU
+     */
+    function buatBarcodeSvg(text) {
+      var str = String(text || '001.320604.2026');
+      var bars = '';
+      var x = 0;
+      for (var i = 0; i < str.length; i++) {
+        var code = str.charCodeAt(i);
+        var pat = [(code % 2 === 0 ? 2 : 1), 1, ((code >> 1) % 2 === 0 ? 2 : 1), 1];
+        for (var p = 0; p < pat.length; p++) {
+          var w = pat[p];
+          if (p % 2 === 0) {
+            bars += '<rect x="' + x + '" y="0" width="' + w + '" height="22" fill="#0a4035"/>';
+          }
+          x += w;
+        }
+        x += 1;
+      }
+      return '<svg viewBox="0 0 ' + x + ' 22" width="100%" height="22" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">' + bars + '</svg>';
+    }
+
+    function buatQrSvg(text) {
+      var seed = 0;
+      for (var s = 0; s < text.length; s++) {
+        seed = ((seed << 5) - seed + text.charCodeAt(s)) | 0;
+      }
+      var size = 11;
+      var rects = '';
+      for (var r = 0; r < size; r++) {
+        for (var c = 0; c < size; c++) {
+          var corner = (r < 3 && c < 3) || (r < 3 && c > size - 4) || (r > size - 4 && c < 3);
+          var fill = corner || (Math.floor(Math.abs(Math.sin(seed + r * 29 + c * 17) * 1000)) % 2 === 0);
+          if (fill) {
+            rects += '<rect x="' + c + '" y="' + r + '" width="1" height="1" fill="#0a4035"/>';
+          }
+        }
+      }
+      return '<svg viewBox="0 0 ' + size + ' ' + size + '" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' + rects + '</svg>';
+    }
+
+    function perbaruiKartuDariForm() {
+      var nama = document.getElementById('krtInputNama').value.trim();
+      var ranting = document.getElementById('krtInputRanting').value.trim();
+      if (nama) STATE.kartuAktif.nama = nama;
+      if (ranting) STATE.kartuAktif.ranting = ranting;
+      renderKartuPreview();
+      showToast('Pratinjau KARTANU diperbarui.');
+    }
+
+    function renderKartuPreview() {
+      var box = document.getElementById('kartuPreviewBox');
+      if (!box) return;
+      var k = STATE.kartuAktif;
+      var inisial = escapeHtml(String(k.nama || 'NU').substring(0, 2).toUpperCase());
+
+      box.innerHTML =
+        '<div class="kartanu-card">' +
+          '<div class="kartu-header">' +
+            '<div class="kartu-logo">NU</div>' +
+            '<div class="kartu-header-text">' +
+              '<h3>KARTU TANDA ANGGOTA NAHDLATUL ULAMA</h3>' +
+              '<p>MWC NU KEC. PANCATENGAH (320604) &bull; KAB. TASIKMALAYA</p>' +
+            '</div>' +
           '</div>' +
-        '</div>' +
-      '</td>' +
-      '<td>' +
-        '<div style="font-weight:800; color:var(--emerald-dark);">' + escapeHtml(m.nomorAnggota) + '</div>' +
-        '<div style="font-size:10.5px; color:var(--text-secondary);">NIK: ' + escapeHtml(m.nik) + '</div>' +
-      '</td>' +
-      '<td>' +
-        '<div style="font-weight:600;">Ranting ' + escapeHtml(m.desaRanting) + '</div>' +
-        '<div style="font-size:10.5px; color:var(--text-secondary);">' + escapeHtml(m.banomLembaga) + '</div>' +
-      '</td>' +
-      '<td><span class="status-pill ' + (isVer ? 'status-verified' : 'status-pending') + '" style="margin:0;">' + escapeHtml(m.statusVerifikasi) + '</span></td>' +
-      '<td>' +
-        '<div style="display:flex; gap:5px; flex-wrap:wrap;">' +
-          verifAction +
-          '<button type="button" class="mini-btn" onclick="bukaPratinjauKartu(\'' + escapeHtml(m.nomorAnggota) + '\')">Kartu</button>' +
-          '<button type="button" class="mini-btn" onclick="bukaModalEditAnggota(\'' + escapeHtml(m.nomorAnggota) + '\', false)">Edit</button>' +
-          '<button type="button" class="mini-btn danger" onclick="konfirmasiHapusAnggota(\'' + escapeHtml(m.nomorAnggota) + '\', \'' + escapeHtml(m.namaLengkap) + '\')">Hapus</button>' +
-        '</div>' +
-      '</td>' +
-    '</tr>';
-  }
-
-  tbody.innerHTML = rowsHtml;
-  document.getElementById('btnAdmLoadMore').style.display = appState.anggotaHasMore ? 'inline-flex' : 'none';
-}
-
-/**
- * ========================================================================
- * FOTO HD & MODAL ANGGOTA
- * ========================================================================
- */
-function prosesSiapkanFotoHD(inputEl, wrapId, imgId) {
-  if (!inputEl.files || !inputEl.files[0]) return;
-  var reader = new FileReader();
-  reader.onload = function(e) {
-    var img = new Image();
-    img.onload = function() {
-      var canvas = document.createElement('canvas');
-      var maxW = 720;
-      var scale = img.width > maxW ? (maxW / img.width) : 1;
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-
-      var highQualityDataUrl = canvas.toDataURL('image/jpeg', 0.90);
-      appState.fotoBase64Temp = highQualityDataUrl;
-      document.getElementById(imgId).src = highQualityDataUrl;
-      document.getElementById(wrapId).style.display = 'flex';
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(inputEl.files[0]);
-}
-
-function bukaModalTambahAnggotaAdmin() {
-  document.getElementById('modIsEdit').value = 'false';
-  document.getElementById('modIsSelfUpdate').value = 'false';
-  document.getElementById('modNomorAnggota').value = '';
-  document.getElementById('modNik').value = '';
-  document.getElementById('modNama').value = '';
-  document.getElementById('modTtl').value = '';
-  document.getElementById('modNoHp').value = '';
-  document.getElementById('modAlamat').value = '';
-  document.getElementById('modPassword').value = '';
-  document.getElementById('modPreviewWrap').style.display = 'none';
-  document.getElementById('modalFormAnggotaTitle').textContent = 'Tambah Anggota Baru (Admin)';
-  document.getElementById('btnSubmitModalAnggota').textContent = 'Simpan Anggota Baru';
-  appState.fotoBase64Temp = '';
-  document.getElementById('modalFormAnggota').classList.add('open');
-}
-
-function bukaModalEditAnggota(nomorAnggota, isSelfUpdate) {
-  var m = cariMemberById(nomorAnggota);
-  if (!m) return;
-
-  document.getElementById('modIsEdit').value = 'true';
-  document.getElementById('modIsSelfUpdate').value = isSelfUpdate ? 'true' : 'false';
-  document.getElementById('modNomorAnggota').value = m.nomorAnggota;
-  document.getElementById('modNik').value = m.nik;
-  document.getElementById('modNama').value = m.namaLengkap;
-  document.getElementById('modTtl').value = m.tempatTglLahir;
-  document.getElementById('modJk').value = m.jenisKelamin;
-  document.getElementById('modNoHp').value = m.noHp;
-  document.getElementById('modRanting').value = m.desaRanting;
-  document.getElementById('modBanom').value = m.banomLembaga;
-  document.getElementById('modAlamat').value = m.alamatLengkap;
-  document.getElementById('modPassword').value = '';
-  appState.fotoBase64Temp = '';
-
-  if (isValidImageUrl(m.fotoBase64Url)) {
-    document.getElementById('modPreviewImg').src = m.fotoBase64Url;
-    document.getElementById('modPreviewWrap').style.display = 'flex';
-  } else {
-    document.getElementById('modPreviewWrap').style.display = 'none';
-  }
-
-  document.getElementById('modalFormAnggotaTitle').textContent = isSelfUpdate ? 'Perbarui Data & Foto Saya' : 'Edit Anggota (' + m.nomorAnggota + ')';
-  document.getElementById('btnSubmitModalAnggota').textContent = 'Simpan Perubahan';
-  document.getElementById('modalFormAnggota').classList.add('open');
-}
-
-function submitModalAnggota() {
-  var isEdit = document.getElementById('modIsEdit').value === 'true';
-  var isSelf = document.getElementById('modIsSelfUpdate').value === 'true';
-  var payload = {
-    isEdit: isEdit,
-    isSelfUpdate: isSelf,
-    nomorAnggota: document.getElementById('modNomorAnggota').value,
-    nik: String(document.getElementById('modNik').value || '').trim(),
-    namaLengkap: String(document.getElementById('modNama').value || '').trim(),
-    tempatTglLahir: String(document.getElementById('modTtl').value || '').trim(),
-    jenisKelamin: String(document.getElementById('modJk').value || 'Laki-laki'),
-    noHp: String(document.getElementById('modNoHp').value || '').trim(),
-    desaRanting: String(document.getElementById('modRanting').value || '').trim(),
-    banomLembaga: String(document.getElementById('modBanom').value || 'Nahdliyin Umum'),
-    alamatLengkap: String(document.getElementById('modAlamat').value || '').trim(),
-    kataSandi: String(document.getElementById('modPassword').value || '').trim(),
-    fotoBase64Url: appState.fotoBase64Temp
-  };
-
-  var btn = document.getElementById('btnSubmitModalAnggota');
-  btn.disabled = true;
-  btn.textContent = 'Menyimpan...';
-
-  if (!isGasEnvironment) {
-    btn.disabled = false;
-    btn.textContent = 'Simpan Data';
-    if (isEdit) {
-      for (var i = 0; i < appState.anggotaList.length; i++) {
-        if (appState.anggotaList[i].nomorAnggota === payload.nomorAnggota) {
-          appState.anggotaList[i].nik = payload.nik;
-          appState.anggotaList[i].namaLengkap = payload.namaLengkap;
-          appState.anggotaList[i].tempatTglLahir = payload.tempatTglLahir;
-          appState.anggotaList[i].jenisKelamin = payload.jenisKelamin;
-          appState.anggotaList[i].noHp = payload.noHp;
-          appState.anggotaList[i].desaRanting = payload.desaRanting;
-          appState.anggotaList[i].banomLembaga = payload.banomLembaga;
-          appState.anggotaList[i].alamatLengkap = payload.alamatLengkap;
-          if (payload.fotoBase64Url) appState.anggotaList[i].fotoBase64Url = payload.fotoBase64Url;
-          if (appState.currentUser && appState.currentUser.nomorAnggota === payload.nomorAnggota) {
-            appState.currentUser = appState.anggotaList[i];
-          }
-          break;
-        }
-      }
-      showToast('Data anggota berhasil diperbarui!');
-    } else {
-      var tahun = String(new Date().getFullYear());
-      var nextNo = ('000' + (appState.anggotaList.length + 1)).slice(-3) + '.320604.' + tahun;
-      appState.anggotaList.unshift({
-        nomorAnggota: nextNo,
-        tanggalDaftar: '02/12/2026 21:00:00',
-        nik: payload.nik,
-        namaLengkap: payload.namaLengkap,
-        tempatTglLahir: payload.tempatTglLahir,
-        jenisKelamin: payload.jenisKelamin,
-        alamatLengkap: payload.alamatLengkap,
-        desaRanting: payload.desaRanting,
-        noHp: payload.noHp,
-        banomLembaga: payload.banomLembaga,
-        fotoBase64Url: payload.fotoBase64Url,
-        statusVerifikasi: 'Menunggu Verifikasi'
-      });
-      appState.totalAll++;
-      showToast('Anggota baru berhasil ditambahkan!');
-    }
-    tutupModal('modalFormAnggota');
-    renderSemuaKomponen();
-    return;
-  }
-
-  google.script.run
-    .withSuccessHandler(function(res) {
-      btn.disabled = false;
-      btn.textContent = 'Simpan Data';
-      if (res && res.status === 'success') {
-        if (isEdit) {
-          for (var i = 0; i < appState.anggotaList.length; i++) {
-            if (appState.anggotaList[i].nomorAnggota === res.anggota.nomorAnggota) {
-              appState.anggotaList[i] = res.anggota;
-              break;
-            }
-          }
-          if (appState.currentUser && appState.currentUser.nomorAnggota === res.anggota.nomorAnggota) {
-            appState.currentUser = res.anggota;
-          }
-        } else {
-          appState.anggotaList.unshift(res.anggota);
-          appState.totalAll++;
-        }
-        tutupModal('modalFormAnggota');
-        renderSemuaKomponen();
-        showToast(res.message);
-      } else {
-        showToast(res ? res.message : 'Gagal menyimpan data.', true);
-      }
-    })
-    .simpanAnggota(payload);
-}
-
-/**
- * ========================================================================
- * VERIFIKASI & CETAK MASSAL A4
- * ========================================================================
- */
-function toggleBatchSelect(noAnggota) {
-  var idx = appState.selectedBatchIds.indexOf(noAnggota);
-  if (idx === -1) appState.selectedBatchIds.push(noAnggota);
-  else appState.selectedBatchIds.splice(idx, 1);
-  updateBatchBar();
-  renderAdminLaptopTable();
-  if (appState.activeAdminPanel === 'cetak') renderBatchPrintPreviewGrid();
-}
-
-function toggleSelectAllBatch(isChecked) {
-  appState.selectedBatchIds = [];
-  if (isChecked) {
-    for (var i = 0; i < appState.anggotaList.length; i++) {
-      appState.selectedBatchIds.push(appState.anggotaList[i].nomorAnggota);
-    }
-  }
-  updateBatchBar();
-  renderAdminLaptopTable();
-  if (appState.activeAdminPanel === 'cetak') renderBatchPrintPreviewGrid();
-}
-
-function updateBatchBar() {
-  var bar = document.getElementById('admBatchPrintBar');
-  var count = appState.selectedBatchIds.length;
-  if (bar) {
-    bar.style.display = count > 0 ? 'flex' : 'none';
-    document.getElementById('admBatchCountText').textContent = count;
-  }
-}
-
-function resetBatchSelection() {
-  appState.selectedBatchIds = [];
-  var chk = document.getElementById('chkSelectAllAdmin');
-  if (chk) chk.checked = false;
-  updateBatchBar();
-  renderAdminLaptopTable();
-  if (appState.activeAdminPanel === 'cetak') renderBatchPrintPreviewGrid();
-}
-
-function verifikasiMassalTerpilih() {
-  if (appState.selectedBatchIds.length === 0) return;
-
-  if (!isGasEnvironment) {
-    var countBaru = 0;
-    for (var i = 0; i < appState.anggotaList.length; i++) {
-      var m = appState.anggotaList[i];
-      if (appState.selectedBatchIds.indexOf(m.nomorAnggota) !== -1 && m.statusVerifikasi !== 'Terverifikasi') {
-        m.statusVerifikasi = 'Terverifikasi';
-        countBaru++;
-      }
-    }
-    appState.totalVerified += countBaru;
-    resetBatchSelection();
-    renderSemuaKomponen();
-    showToast(countBaru + ' akun berhasil diverifikasi massal 1-klik!');
-    return;
-  }
-
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.status === 'success') {
-        for (var i = 0; i < appState.anggotaList.length; i++) {
-          var m = appState.anggotaList[i];
-          if (appState.selectedBatchIds.indexOf(m.nomorAnggota) !== -1 && m.statusVerifikasi !== 'Terverifikasi') {
-            m.statusVerifikasi = 'Terverifikasi';
-            appState.totalVerified++;
-          }
-        }
-        resetBatchSelection();
-        renderSemuaKomponen();
-        showToast(res.message);
-      } else {
-        showToast(res ? res.message : 'Gagal verifikasi massal.', true);
-      }
-    })
-    .verifikasiBatchAnggota(appState.selectedBatchIds, appState.adminPin);
-}
-
-function ubahStatusAnggota(nomorAnggota, statusBaru) {
-  if (!isGasEnvironment) {
-    for (var i = 0; i < appState.anggotaList.length; i++) {
-      if (appState.anggotaList[i].nomorAnggota === nomorAnggota) {
-        var lama = appState.anggotaList[i].statusVerifikasi;
-        appState.anggotaList[i].statusVerifikasi = statusBaru;
-        if (lama !== 'Terverifikasi' && statusBaru === 'Terverifikasi') appState.totalVerified++;
-        if (lama === 'Terverifikasi' && statusBaru !== 'Terverifikasi') appState.totalVerified = Math.max(0, appState.totalVerified - 1);
-        break;
-      }
-    }
-    renderSemuaKomponen();
-    showToast('Status anggota diperbarui menjadi ' + statusBaru);
-    return;
-  }
-
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.status === 'success') {
-        for (var i = 0; i < appState.anggotaList.length; i++) {
-          if (appState.anggotaList[i].nomorAnggota === nomorAnggota) {
-            var lama = appState.anggotaList[i].statusVerifikasi;
-            appState.anggotaList[i].statusVerifikasi = statusBaru;
-            if (lama !== 'Terverifikasi' && statusBaru === 'Terverifikasi') appState.totalVerified++;
-            if (lama === 'Terverifikasi' && statusBaru !== 'Terverifikasi') appState.totalVerified = Math.max(0, appState.totalVerified - 1);
-            break;
-          }
-        }
-        renderSemuaKomponen();
-        showToast(res.message);
-      }
-    })
-    .verifikasiAnggota(nomorAnggota, statusBaru, appState.adminPin);
-}
-
-function konfirmasiHapusAnggota(nomorAnggota, nama) {
-  appState.pendingDeleteId = nomorAnggota;
-  document.getElementById('teksKonfirmasiHapus').textContent = 'Apakah Anda yakin ingin menghapus data KARTANU atas nama ' + nama + ' (' + nomorAnggota + ')?';
-  document.getElementById('modalKonfirmasiHapus').classList.add('open');
-}
-
-function eksekusiHapusAnggota() {
-  var targetId = appState.pendingDeleteId;
-  if (!targetId) return;
-
-  var btn = document.getElementById('btnEksekusiHapus');
-  btn.disabled = true;
-  btn.textContent = 'Menghapus...';
-
-  if (!isGasEnvironment) {
-    btn.disabled = false;
-    btn.textContent = 'Ya, Hapus';
-    appState.anggotaList = appState.anggotaList.filter(function(item) { return item.nomorAnggota !== targetId; });
-    appState.totalAll = Math.max(0, appState.totalAll - 1);
-    tutupModal('modalKonfirmasiHapus');
-    renderSemuaKomponen();
-    showToast('Data anggota berhasil dihapus.');
-    return;
-  }
-
-  google.script.run
-    .withSuccessHandler(function(res) {
-      btn.disabled = false;
-      btn.textContent = 'Ya, Hapus';
-      if (res && res.status === 'success') {
-        appState.anggotaList = appState.anggotaList.filter(function(item) { return item.nomorAnggota !== targetId; });
-        appState.totalAll = Math.max(0, appState.totalAll - 1);
-        tutupModal('modalKonfirmasiHapus');
-        renderSemuaKomponen();
-        showToast(res.message);
-      }
-    })
-    .hapusAnggota(targetId, appState.adminPin);
-}
-
-/**
- * ========================================================================
- * RENDERING KARTANU CR80, BARCODE CODE128, QR SVG & UNDUH PNG
- * ========================================================================
- */
-function generateCode39Svg(text) {
-  var str = String(text || '001.320604.2026');
-  var bars = '';
-  var x = 0;
-  for (var i = 0; i < str.length; i++) {
-    var code = str.charCodeAt(i);
-    var pattern = [
-      (code % 2 === 0 ? 2 : 1), 1,
-      ((code >> 1) % 2 === 0 ? 2 : 1), 1,
-      ((code >> 2) % 2 === 0 ? 1 : 2), 1
-    ];
-    for (var p = 0; p < pattern.length; p++) {
-      var w = pattern[p];
-      if (p % 2 === 0) bars += '<rect x="' + x + '" y="0" width="' + w + '" height="24" fill="#10241D"/>';
-      x += w;
-    }
-    x += 1;
-  }
-  return '<svg viewBox="0 0 ' + x + ' 24" width="100%" height="22" preserveAspectRatio="none" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)">' + bars + '</svg>';
-}
-
-function generateQrSvg(text) {
-  var seed = 0;
-  for (var s = 0; s < text.length; s++) seed = ((seed << 5) - seed + text.charCodeAt(s)) | 0;
-  var size = 15;
-  var rects = '';
-  for (var r = 0; r < size; r++) {
-    for (var c = 0; c < size; c++) {
-      var inCorner = (r < 4 && c < 4) || (r < 4 && c > size - 5) || (r > size - 5 && c < 4);
-      var fill = false;
-      if (inCorner) {
-        var isBorder = (r === 0 || r === 3 || c === 0 || c === 3 || r === size - 1 || r === size - 4 || c === size - 1 || c === size - 4);
-        var isCenter = (r === 1 || r === 2 || r === size - 2 || r === size - 3) && (c === 1 || c === 2 || c === size - 2 || c === size - 3);
-        fill = isBorder || (isCenter && r % 2 === 1);
-      } else {
-        var h = Math.abs(Math.sin(seed + r * 31 + c * 17) * 1000);
-        fill = (Math.floor(h) % 2 === 0);
-      }
-      if (fill) rects += '<rect x="' + c + '" y="' + r + '" width="1" height="1" fill="#10241D"/>';
-    }
-  }
-  return '<svg viewBox="0 0 ' + size + ' ' + size + '" width="100%" height="100%" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)">' + rects + '</svg>';
-}
-
-function buildKartanuCardHtml(member) {
-  var fotoHtml = isValidImageUrl(member.fotoBase64Url)
-    ? '<img src="' + escapeHtml(member.fotoBase64Url) + '" alt="Foto Anggota">'
-    : escapeHtml(member.namaLengkap.substring(0, 2).toUpperCase());
-
-  var logoHtml = isValidImageUrl(appState.logoUrl)
-    ? '<img src="' + escapeHtml(appState.logoUrl) + '" alt="Logo">'
-    : 'NU';
-
-  var bgStyle = isValidImageUrl(appState.cardBgUrl)
-    ? 'style="background-image: url(\'' + appState.cardBgUrl.replace(/'/g, "\\'") + '\');"'
-    : '';
-
-  var isVer = (member.statusVerifikasi === 'Terverifikasi');
-
-  return '<div class="kartanu-official-card" ' + bgStyle + '>' +
-    '<div class="k-card-header">' +
-      '<div class="k-logo-circle">' + logoHtml + '</div>' +
-      '<div class="k-header-text">' +
-        '<h4>KARTU TANDA ANGGOTA NAHDLATUL ULAMA</h4>' +
-        '<p>MWC NU KEC. PANCATENGAH (320604) • KAB. TASIKMALAYA</p>' +
-      '</div>' +
-    '</div>' +
-    '<div class="k-card-body">' +
-      '<div class="k-left-col">' +
-        '<div class="k-photo-box">' + fotoHtml + '</div>' +
-        '<div style="font-size:7.5px; font-weight:800; color:' + (isVer ? '#164234' : '#B4760E') + '; background:' + (isVer ? '#E3EFE9' : '#FEF5E6') + '; padding:2px 6px; border-radius:4px; text-align:center; width:100%;">' + (isVer ? 'TERVERIFIKASI' : 'PENDING') + '</div>' +
-      '</div>' +
-      '<div class="k-right-col">' +
-        '<div>' +
-          '<div class="k-no-anggota-box">' + escapeHtml(member.nomorAnggota) + '</div>' +
-          '<table class="k-field-table">' +
-            '<tr><td class="k-field-lbl">Nama</td><td class="k-field-val">: ' + escapeHtml(member.namaLengkap) + '</td></tr>' +
-            '<tr><td class="k-field-lbl">NIK</td><td class="k-field-val">: ' + escapeHtml(member.nik) + '</td></tr>' +
-            '<tr><td class="k-field-lbl">TTL</td><td class="k-field-val">: ' + escapeHtml(member.tempatTglLahir) + '</td></tr>' +
-            '<tr><td class="k-field-lbl">Ranting</td><td class="k-field-val">: ' + escapeHtml(member.desaRanting) + '</td></tr>' +
-            '<tr><td class="k-field-lbl">Banom</td><td class="k-field-val">: ' + escapeHtml(member.banomLembaga) + '</td></tr>' +
-            '<tr><td class="k-field-lbl">Alamat</td><td class="k-field-val">: ' + escapeHtml(member.alamatLengkap) + '</td></tr>' +
-          '</table>' +
-        '</div>' +
-        '<div style="font-size:7px; color:#4A6157; text-align:right; margin-top:4px; font-style:italic;">Pengurus MWC NU Pancatengah</div>' +
-      '</div>' +
-    '</div>' +
-    '<div class="k-card-footer">' +
-      '<div class="k-barcode-area">' +
-        generateCode39Svg(member.nomorAnggota) +
-        '<div style="font-size:7px; font-weight:700; letter-spacing:1.2px; color:#10241D; margin-top:1px;">' + escapeHtml(member.nomorAnggota) + '</div>' +
-      '</div>' +
-      '<div class="k-qr-box">' + generateQrSvg('KARTANU:' + member.nomorAnggota + ':' + member.nik) + '</div>' +
-    '</div>' +
-  '</div>';
-}
-
-function bukaPratinjauKartu(nomorAnggota) {
-  var m = cariMemberById(nomorAnggota);
-  if (!m) return;
-  appState.activeModalMember = m;
-  document.getElementById('modalKartuContent').innerHTML = buildKartanuCardHtml(m);
-
-  var footer = document.getElementById('modalKartuActionFooter');
-  var isVer = (m.statusVerifikasi === 'Terverifikasi');
-
-  if (appState.isAdmin || isVer) {
-    footer.innerHTML = '<div style="display:flex; gap:8px;">' +
-      '<button type="button" class="btn-primary" style="flex:1;" onclick="cetakKartuSatuan(\'' + escapeHtml(m.nomorAnggota) + '\')">Cetak / PDF</button>' +
-      '<button type="button" class="btn-secondary" style="flex:1;" onclick="unduhKartuPng(\'' + escapeHtml(m.nomorAnggota) + '\')">Unduh PNG</button>' +
-    '</div>';
-  } else {
-    footer.innerHTML = '<div class="verif-notice-banner" style="margin-bottom:8px;">' +
-      '<strong>Cetak Kartu Terkunci:</strong> Kartu dapat dicetak atau diunduh setelah diverifikasi oleh Admin MWC NU.' +
-    '</div>';
-  }
-
-  document.getElementById('modalKartuPreview').classList.add('open');
-}
-
-function unduhKartuPng(nomorAnggota) {
-  var m = cariMemberById(nomorAnggota);
-  if (!m) return;
-
-  var canvas = document.createElement('canvas');
-  canvas.width = 1011;
-  canvas.height = 638;
-  var ctx = canvas.getContext('2d');
-
-  function gambarKontenKartu(bgImg, logoImg, fotoImg) {
-    if (bgImg) {
-      ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = 'rgba(255,255,255,0.82)';
-      ctx.fillRect(0, 128, canvas.width, canvas.height - 208);
-    } else {
-      var grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-      grad.addColorStop(0, '#FFFFFF');
-      grad.addColorStop(1, '#E8F3EE');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-
-    ctx.fillStyle = '#103227';
-    ctx.fillRect(0, 0, canvas.width, 128);
-    ctx.fillStyle = '#D4AF37';
-    ctx.fillRect(0, 122, canvas.width, 8);
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.arc(82, 62, 42, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#D4AF37';
-    ctx.stroke();
-
-    if (logoImg) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(82, 62, 39, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.drawImage(logoImg, 43, 23, 78, 78);
-      ctx.restore();
-    } else {
-      ctx.fillStyle = '#164234';
-      ctx.font = 'bold 28px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('NU', 82, 72);
-    }
-
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 28px sans-serif';
-    ctx.fillText('KARTU TANDA ANGGOTA NAHDLATUL ULAMA', 148, 56);
-    ctx.font = '600 20px sans-serif';
-    ctx.fillStyle = '#D4E6DE';
-    ctx.fillText('MWC NU KEC. PANCATENGAH (320604) • KAB. TASIKMALAYA', 148, 92);
-
-    ctx.fillStyle = '#E3EFE9';
-    ctx.fillRect(46, 158, 196, 248);
-    ctx.strokeStyle = '#164234';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(46, 158, 196, 248);
-
-    if (fotoImg) {
-      ctx.drawImage(fotoImg, 48, 160, 192, 244);
-    } else {
-      ctx.fillStyle = '#164234';
-      ctx.font = 'bold 58px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(m.namaLengkap.substring(0, 2).toUpperCase(), 144, 300);
-      ctx.textAlign = 'left';
-    }
-
-    ctx.fillStyle = '#164234';
-    ctx.fillRect(276, 158, 390, 48);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 28px sans-serif';
-    ctx.fillText(m.nomorAnggota, 296, 192);
-
-    var fields = [
-      ['Nama', m.namaLengkap],
-      ['NIK', m.nik],
-      ['TTL', m.tempatTglLahir],
-      ['Ranting', m.desaRanting],
-      ['Banom', m.banomLembaga],
-      ['Alamat', m.alamatLengkap]
-    ];
-    var y = 248;
-    for (var i = 0; i < fields.length; i++) {
-      ctx.fillStyle = '#364B43';
-      ctx.font = '600 21px sans-serif';
-      ctx.fillText(fields[i][0], 276, y);
-      ctx.fillStyle = '#10241D';
-      ctx.font = 'bold 22px sans-serif';
-      ctx.fillText(': ' + String(fields[i][1] || '').substring(0, 38), 395, y);
-      y += 40;
-    }
-
-    ctx.fillStyle = '#EAF3EF';
-    ctx.fillRect(0, 540, canvas.width, 98);
-    ctx.fillStyle = '#164234';
-    ctx.font = 'bold 20px sans-serif';
-    ctx.fillText('NO. KARTANU: ' + m.nomorAnggota + '  |  STATUS: ' + m.statusVerifikasi.toUpperCase(), 46, 598);
-
-    var link = document.createElement('a');
-    link.download = 'KARTANU_' + m.nomorAnggota.replace(/[^a-zA-Z0-9]/g, '_') + '.png';
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-    showToast('Gambar kartu KARTANU (PNG) berhasil diunduh!');
-  }
-
-  function muatGambar(src, cb) {
-    if (!isValidImageUrl(src)) { cb(null); return; }
-    var im = new Image();
-    im.crossOrigin = 'anonymous';
-    im.onload = function() { cb(im); };
-    im.onerror = function() { cb(null); };
-    im.src = src;
-  }
-
-  muatGambar(appState.cardBgUrl, function(bgImg) {
-    muatGambar(appState.logoUrl, function(logoImg) {
-      muatGambar(m.fotoBase64Url, function(fotoImg) {
-        gambarKontenKartu(bgImg, logoImg, fotoImg);
-      });
-    });
-  });
-}
-
-function cetakKartuSatuan(nomorAnggota) {
-  var m = cariMemberById(nomorAnggota);
-  if (!m) return;
-  if (!appState.isAdmin && m.statusVerifikasi !== 'Terverifikasi') {
-    showToast('Akses cetak ditolak sebelum kartu diverifikasi Admin MWC.', true);
-    return;
-  }
-  document.getElementById('printAreaContainer').innerHTML = '<div class="print-single-wrap">' + buildKartanuCardHtml(m) + '</div>';
-  window.print();
-}
-
-function cetakMassalA4() {
-  if (appState.selectedBatchIds.length === 0) {
-    showToast('Centang minimal satu anggota untuk dicetak massal.', true);
-    return;
-  }
-  var gridHtml = '<div class="print-grid-a4">';
-  for (var i = 0; i < appState.selectedBatchIds.length; i++) {
-    var m = cariMemberById(appState.selectedBatchIds[i]);
-    if (m) gridHtml += buildKartanuCardHtml(m);
-  }
-  gridHtml += '</div>';
-  document.getElementById('printAreaContainer').innerHTML = gridHtml;
-  window.print();
-}
-
-function cariMemberById(noAnggota) {
-  for (var i = 0; i < appState.anggotaList.length; i++) {
-    if (appState.anggotaList[i].nomorAnggota === noAnggota) return appState.anggotaList[i];
-  }
-  return null;
-}
-
-/**
- * ========================================================================
- * BERITA COVER FOTO & READER ELEMENTOR
- * ========================================================================
- */
-function filterBeritaKategori(kat) {
-  if (!isGasEnvironment) {
-    renderBeritaList(kat);
-    return;
-  }
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.status === 'success') {
-        appState.beritaList = res.items || [];
-        appState.beritaOffset = appState.beritaList.length;
-        appState.beritaHasMore = Boolean(res.hasMore);
-        renderBeritaList();
-      }
-    })
-    .getBeritaPaginated(6, 0, kat);
-}
-
-function loadMoreBerita() {
-  var kat = document.getElementById('filterKategoriBerita').value || 'Semua';
-  if (!isGasEnvironment) return;
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.status === 'success') {
-        appState.beritaList = appState.beritaList.concat(res.items || []);
-        appState.beritaOffset = appState.beritaList.length;
-        appState.beritaHasMore = Boolean(res.hasMore);
-        renderBeritaList();
-      }
-    })
-    .getBeritaPaginated(6, appState.beritaOffset, kat);
-}
-
-function renderBeritaList(localKategori) {
-  var container = document.getElementById('beritaListContainer');
-  var adminContainer = document.getElementById('adminBeritaListContainer');
-  var list = appState.beritaList;
-
-  if (!isGasEnvironment && localKategori && localKategori !== 'Semua') {
-    list = list.filter(function(b) { return b.kategori === localKategori; });
-  }
-
-  var html = '';
-  var admHtml = '';
-
-  for (var i = 0; i < list.length; i++) {
-    var b = list[i];
-    var coverStyle = isValidImageUrl(b.gambarUrl)
-      ? 'style="background-image:url(\'' + b.gambarUrl.replace(/'/g, "\\'") + '\');"'
-      : '';
-
-    html += '<div class="news-cover-card" ' + coverStyle + ' onclick="bukaModalBacaBerita(\'' + escapeHtml(b.idBerita) + '\')">' +
-      '<div class="news-cover-overlay">' +
-        '<span class="news-cover-badge">' + escapeHtml(b.kategori) + '</span>' +
-        '<div class="news-cover-title">' + escapeHtml(b.judulBerita) + '</div>' +
-        '<div class="news-cover-excerpt">' + escapeHtml(b.ringkasan) + '</div>' +
-        '<div class="news-cover-footer">' +
-          '<span>' + escapeHtml(b.penulis) + ' • ' + escapeHtml(b.tanggalPublikasi.split(' ')[0]) + '</span>' +
-          '<span>Baca Selengkapnya →</span>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
-
-    admHtml += '<div style="border-bottom:1px solid var(--emerald-pastel); padding:9px 0; display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
-      '<div>' +
-        '<div style="font-size:12px; font-weight:700;">' + escapeHtml(b.judulBerita) + '</div>' +
-        '<div style="font-size:10.5px; color:var(--text-secondary);">' + escapeHtml(b.kategori) + ' • ' + escapeHtml(b.penulis) + '</div>' +
-      '</div>' +
-      '<button type="button" class="mini-btn" onclick="bukaModalBacaBerita(\'' + escapeHtml(b.idBerita) + '\')">Baca</button>' +
-    '</div>';
-  }
-
-  container.innerHTML = html || '<div class="card-box" style="text-align:center; font-size:12px; color:var(--text-secondary);">Belum ada berita pada kategori ini.</div>';
-  if (adminContainer) adminContainer.innerHTML = admHtml || '<div style="font-size:12px; color:var(--text-muted);">Belum ada berita.</div>';
-  document.getElementById('btnLoadMoreBerita').style.display = appState.beritaHasMore ? 'inline-flex' : 'none';
-}
-
-function bukaModalBacaBerita(idBerita) {
-  var b = null;
-  for (var i = 0; i < appState.beritaList.length; i++) {
-    if (appState.beritaList[i].idBerita === idBerita) { b = appState.beritaList[i]; break; }
-  }
-  if (!b) return;
-
-  var coverWrap = document.getElementById('modalBeritaCoverWrap');
-  var coverImg = document.getElementById('modalBeritaCoverImg');
-  if (isValidImageUrl(b.gambarUrl)) {
-    coverImg.src = b.gambarUrl;
-    coverWrap.style.display = 'block';
-  } else {
-    coverWrap.style.display = 'none';
-  }
-
-  document.getElementById('modalBeritaKat').textContent = b.kategori;
-  document.getElementById('modalBeritaJudul').textContent = b.judulBerita;
-  document.getElementById('modalBeritaMeta').textContent = 'Oleh ' + b.penulis + ' • ' + b.tanggalPublikasi;
-
-  var blokHtml = '';
-  var parsedBlocks = [];
-  try {
-    if (b.blokKonten) parsedBlocks = JSON.parse(b.blokKonten);
-  } catch (e) {
-    parsedBlocks = [];
-  }
-
-  if (parsedBlocks && parsedBlocks.length > 0) {
-    for (var j = 0; j < parsedBlocks.length; j++) {
-      var blk = parsedBlocks[j];
-      if (blk.type === 'heading') {
-        var isH3 = (blk.level === 'h3');
-        blokHtml += '<div style="font-size:' + (isH3 ? '14.5px' : '16px') + '; font-weight:800; color:var(--emerald-dark); margin:16px 0 8px; padding-left:10px; border-left:3.5px solid var(--gold-accent);">' + escapeHtml(blk.content) + '</div>';
-      } else if (blk.type === 'text') {
-        blokHtml += '<p style="margin-bottom:12px; white-space:pre-line;">' + escapeHtml(blk.content) + '</p>';
-      } else if (blk.type === 'image' && isValidImageUrl(blk.url)) {
-        blokHtml += '<figure style="margin:14px 0;">' +
-          '<img src="' + escapeHtml(blk.url) + '" alt="Foto Berita" style="width:100%; border-radius:12px; display:block;">' +
-          (blk.caption ? '<figcaption style="font-size:11px; color:var(--text-secondary); margin-top:4px; text-align:center;">' + escapeHtml(blk.caption) + '</figcaption>' : '') +
-        '</figure>';
-      } else if (blk.type === 'video' && blk.url) {
-        blokHtml += '<div style="margin:14px 0;">' +
-          konversiUrlVideoEmbed(blk.url) +
-          (blk.caption ? '<div style="font-size:11px; color:var(--text-secondary); margin-top:4px; text-align:center;">' + escapeHtml(blk.caption) + '</div>' : '') +
+          '<div class="kartu-body">' +
+            '<div class="kartu-photo-col">' +
+              '<div class="kartu-photo">' + inisial + '</div>' +
+              '<div class="kartu-status">' + escapeHtml(k.status) + '</div>' +
+            '</div>' +
+            '<div class="kartu-info">' +
+              '<div class="kartu-no">' + escapeHtml(k.nomorAnggota) + '</div>' +
+              '<table class="kartu-table">' +
+                '<tr><td class="lbl">Nama</td><td class="val">: ' + escapeHtml(k.nama) + '</td></tr>' +
+                '<tr><td class="lbl">NIK</td><td class="val">: ' + escapeHtml(k.nik) + '</td></tr>' +
+                '<tr><td class="lbl">Ranting</td><td class="val">: ' + escapeHtml(k.ranting) + '</td></tr>' +
+                '<tr><td class="lbl">Banom</td><td class="val">: ' + escapeHtml(k.banom) + '</td></tr>' +
+              '</table>' +
+            '</div>' +
+          '</div>' +
+          '<div class="kartu-footer">' +
+            '<div class="kartu-barcode">' +
+              buatBarcodeSvg(k.nomorAnggota) +
+              '<div style="font-size:0.65rem; font-weight:700; letter-spacing:1px; color:#0a4035; margin-top:2px;">' + escapeHtml(k.nomorAnggota) + '</div>' +
+            '</div>' +
+            '<div class="kartu-qr">' + buatQrSvg('KARTANU:' + k.nomorAnggota) + '</div>' +
+          '</div>' +
         '</div>';
-      }
     }
-  } else {
-    blokHtml = '<p style="white-space:pre-line;">' + escapeHtml(b.isiBerita) + '</p>';
-  }
 
-  document.getElementById('modalBeritaBlokRender').innerHTML = blokHtml;
-  document.getElementById('modalBacaBerita').classList.add('open');
-}
-
-/**
- * ========================================================================
- * FLOATING LIVE CHAT & BANTUAN WARGA
- * ========================================================================
- */
-function toggleFloatingChat() {
-  appState.floatingChatOpen = !appState.floatingChatOpen;
-  var panel = document.getElementById('floatingChatPanel');
-  if (appState.floatingChatOpen) {
-    panel.classList.add('open');
-    if (appState.currentUser) {
-      document.getElementById('chatSenderName').value = appState.currentUser.namaLengkap;
-      document.getElementById('chatSenderHp').value = appState.currentUser.noHp;
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
-    renderLiveChatWidget();
-  } else {
-    panel.classList.remove('open');
-  }
-}
 
-function kirimFaqCepat(teksFaq) {
-  document.getElementById('chatMessageInput').value = teksFaq;
-  document.getElementById('chatMessageInput').focus();
-}
-
-function kirimPesanLiveChat() {
-  var nama = String(document.getElementById('chatSenderName').value || '').trim();
-  var hp = String(document.getElementById('chatSenderHp').value || '').trim();
-  var pesan = String(document.getElementById('chatMessageInput').value || '').trim();
-  if (!nama || !pesan) {
-    showToast('Harap isi nama dan pertanyaan Anda.', true);
-    return;
-  }
-
-  var payload = {
-    nomorAnggota: appState.currentUser ? appState.currentUser.nomorAnggota : '',
-    namaPengirim: nama,
-    noHp: hp,
-    pesanWarga: pesan
-  };
-
-  var btn = document.getElementById('btnKirimChat');
-  btn.disabled = true;
-  btn.textContent = '...';
-
-  if (!isGasEnvironment) {
-    btn.disabled = false;
-    btn.textContent = 'Kirim';
-    appState.pesanBantuanList.unshift({
-      idPesan: 'CHT-' + ('0000' + (appState.pesanBantuanList.length + 1)).slice(-4),
-      waktu: '02/12/2026 21:05:00',
-      nomorAnggota: payload.nomorAnggota,
-      namaPengirim: payload.namaPengirim,
-      noHp: payload.noHp,
-      pesanWarga: payload.pesanWarga,
-      balasanAdmin: '',
-      statusPesan: 'Menunggu Balasan'
-    });
-    document.getElementById('chatMessageInput').value = '';
-    renderLiveChatWidget();
-    renderAdminPesanBantuan();
-    updateStatistik();
-    showToast('Pesan terkirim ke Sekretariat MWC NU Pancatengah!');
-    return;
-  }
-
-  google.script.run
-    .withSuccessHandler(function(res) {
-      btn.disabled = false;
-      btn.textContent = 'Kirim';
-      if (res && res.status === 'success') {
-        appState.pesanBantuanList.unshift(res.pesan);
-        document.getElementById('chatMessageInput').value = '';
-        renderLiveChatWidget();
-        renderAdminPesanBantuan();
-        updateStatistik();
-        showToast(res.message);
-      } else {
-        showToast(res ? res.message : 'Gagal mengirim pesan.', true);
-      }
-    })
-    .simpanPesanBantuan(payload);
-}
-
-function renderLiveChatWidget() {
-  var box = document.getElementById('floatingChatMessages');
-  if (!box) return;
-  var list = appState.pesanBantuanList;
-  if (!list || list.length === 0) {
-    box.innerHTML = '<div style="text-align:center; padding:18px 8px; font-size:11.5px; color:var(--text-secondary);">Assalamualaikum! Ada yang bisa kami bantu seputar KARTANU, ZIS, atau PPOB?</div>';
-    return;
-  }
-
-  var html = '';
-  for (var i = list.length - 1; i >= 0; i--) {
-    var c = list[i];
-    html += '<div class="chat-bubble-warga">' +
-      '<div style="display:flex; justify-content:space-between; font-size:10px; font-weight:700; color:var(--emerald-dark); margin-bottom:2px;">' +
-        '<span>' + escapeHtml(c.namaPengirim) + '</span>' +
-        '<span style="color:var(--text-muted);">' + escapeHtml(c.waktu.split(' ')[1] || c.waktu) + '</span>' +
-      '</div>' +
-      '<div>' + escapeHtml(c.pesanWarga) + '</div>' +
-      (c.balasanAdmin
-        ? '<div class="chat-bubble-admin"><strong>Admin MWC:</strong> ' + escapeHtml(c.balasanAdmin) + '</div>'
-        : '<div style="font-size:9.5px; color:var(--warning); font-weight:700; margin-top:4px;">Status: Menunggu balasan pengurus</div>') +
-    '</div>';
-  }
-  box.innerHTML = html;
-  box.scrollTop = box.scrollHeight;
-}
-
-function renderAdminPesanBantuan() {
-  var container = document.getElementById('adminPesanBantuanContainer');
-  if (!container) return;
-  var list = appState.pesanBantuanList;
-  if (!list || list.length === 0) {
-    container.innerHTML = '<div style="font-size:12px; color:var(--text-muted);">Belum ada pesan bantuan warga.</div>';
-    return;
-  }
-
-  var html = '';
-  for (var i = 0; i < list.length; i++) {
-    var c = list[i];
-    var isReplied = (c.statusPesan === 'Dibalas');
-    html += '<div style="background:var(--bg-app); border:1px solid var(--emerald-border); border-radius:12px; padding:12px; margin-bottom:10px;">' +
-      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">' +
-        '<strong style="font-size:12.5px; color:var(--emerald-dark);">' + escapeHtml(c.namaPengirim) + ' ' + (c.noHp ? '(' + escapeHtml(c.noHp) + ')' : '') + '</strong>' +
-        '<span class="status-pill ' + (isReplied ? 'status-verified' : 'status-pending') + '" style="margin:0;">' + escapeHtml(c.statusPesan) + '</span>' +
-      '</div>' +
-      '<div style="font-size:12px; margin-bottom:8px;">' + escapeHtml(c.pesanWarga) + '</div>' +
-      (c.balasanAdmin ? '<div style="background:var(--emerald-pastel); padding:8px 10px; border-radius:8px; font-size:11.5px; color:var(--emerald-dark); margin-bottom:8px;"><strong>Balasan Anda:</strong> ' + escapeHtml(c.balasanAdmin) + '</div>' : '') +
-      '<div style="display:flex; gap:6px;">' +
-        '<input type="text" id="replyInput_' + escapeHtml(c.idPesan) + '" class="form-control" style="height:36px; font-size:12px; flex:1;" placeholder="Tulis balasan untuk warga...">' +
-        '<button type="button" class="mini-btn primary" style="height:36px;" onclick="balasPesanAdmin(\'' + escapeHtml(c.idPesan) + '\')">Balas</button>' +
-      '</div>' +
-    '</div>';
-  }
-  container.innerHTML = html;
-}
-
-function balasPesanAdmin(idPesan) {
-  var inputEl = document.getElementById('replyInput_' + idPesan);
-  if (!inputEl) return;
-  var balasan = String(inputEl.value || '').trim();
-  if (!balasan) {
-    showToast('Tuliskan teks balasan terlebih dahulu.', true);
-    return;
-  }
-
-  if (!isGasEnvironment) {
-    for (var i = 0; i < appState.pesanBantuanList.length; i++) {
-      if (appState.pesanBantuanList[i].idPesan === idPesan) {
-        appState.pesanBantuanList[i].balasanAdmin = balasan;
-        appState.pesanBantuanList[i].statusPesan = 'Dibalas';
-        break;
-      }
+    function escapeAttr(str) {
+      return String(str).replace(/'/g, "\\'");
     }
-    renderAdminPesanBantuan();
-    renderLiveChatWidget();
-    updateStatistik();
-    showToast('Balasan berhasil dikirim ke Live Chat warga!');
-    return;
-  }
 
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.status === 'success') {
-        for (var i = 0; i < appState.pesanBantuanList.length; i++) {
-          if (appState.pesanBantuanList[i].idPesan === idPesan) {
-            appState.pesanBantuanList[i].balasanAdmin = balasan;
-            appState.pesanBantuanList[i].statusPesan = 'Dibalas';
-            break;
-          }
+    /**
+     * Pencarian berita lokal cepat
+     */
+    function cariBerita() {
+      var keyword = document.getElementById('inputCariBerita').value.toLowerCase().trim();
+      if (!keyword) {
+        renderDaftarBerita(STATE.berita);
+        return;
+      }
+      var hasil = STATE.berita.filter(function(b) {
+        var j = String(b.Judul || b.judul || '').toLowerCase();
+        var s = String(b.Isi || b.isi || '').toLowerCase();
+        return j.indexOf(keyword) !== -1 || s.indexOf(keyword) !== -1;
+      });
+      renderDaftarBerita(hasil);
+    }
+
+    /**
+     * Detail Berita & Fitur Share
+     */
+    function cariObjekBeritaById(id) {
+      for (var i = 0; i < STATE.berita.length; i++) {
+        var bid = String(STATE.berita[i].ID || STATE.berita[i].id || ('idx-' + i));
+        if (bid === String(id)) {
+          return STATE.berita[i];
         }
-        renderAdminPesanBantuan();
-        renderLiveChatWidget();
-        updateStatistik();
-        showToast(res.message);
       }
-    })
-    .balasPesanBantuan(idPesan, balasan, appState.adminPin);
-}
-
-/**
- * ========================================================================
- * ZIS & PPOB, KIBLAT, PROFIL & AUTENTIKASI ADMIN
- * ========================================================================
- */
-function hitungZakatMaal() {
-  var harta = parseFloat(document.getElementById('inpHartaZakat').value) || 0;
-  var zakat = Math.round(harta * 0.025);
-  document.getElementById('hasilZakatText').textContent = formatRupiah(zakat);
-  if (zakat > 0) document.getElementById('zisNominal').value = zakat;
-}
-
-function submitTransaksiLayanan(mode) {
-  var isZis = (mode === 'ZIS');
-  var payload = {};
-  if (isZis) {
-    payload = {
-      nomorAnggota: document.getElementById('zisNoAnggota').value,
-      namaPemohon: document.getElementById('zisNama').value,
-      kategoriLayanan: document.getElementById('zisKategori').value,
-      detailProdukTujuan: document.getElementById('zisDetail').value,
-      nominal: document.getElementById('zisNominal').value,
-      metodeBayar: document.getElementById('zisMetode').value
-    };
-  } else {
-    var produkDipilih = document.getElementById('ppobSelectedProdukName').value;
-    var tujuan = document.getElementById('ppobTargetInput').value;
-    payload = {
-      nomorAnggota: document.getElementById('ppobNoAnggota').value,
-      namaPemohon: document.getElementById('ppobNama').value,
-      kategoriLayanan: document.getElementById('ppobKategori').value,
-      detailProdukTujuan: (produkDipilih ? produkDipilih + ' • Tujuan: ' : 'Tujuan: ') + tujuan,
-      nominal: document.getElementById('ppobNominal').value,
-      metodeBayar: document.getElementById('ppobMetode').value
-    };
-  }
-
-  if (!payload.namaPemohon || !payload.nominal) {
-    showToast('Harap pilih paket / isi nominal dan nama pemohon.', true);
-    return;
-  }
-
-  if (!isGasEnvironment) {
-    appState.transaksiList.unshift({
-      idTransaksi: 'TRX-' + ('0000' + (appState.transaksiList.length + 1)).slice(-4),
-      tanggal: '02/12/2026 21:10:00',
-      nomorAnggota: payload.nomorAnggota || '-',
-      namaPemohon: payload.namaPemohon,
-      kategoriLayanan: payload.kategoriLayanan,
-      detailProdukTujuan: payload.detailProdukTujuan || '-',
-      nominal: payload.nominal,
-      metodeBayar: payload.metodeBayar,
-      statusTransaksi: 'Menunggu Konfirmasi'
-    });
-    renderTransaksiList();
-    updateStatistik();
-    showToast('Permohonan ' + payload.kategoriLayanan + ' tercatat! Silakan selesaikan pembayaran.');
-    return;
-  }
-
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.status === 'success') {
-        appState.transaksiList.unshift(res.transaksi);
-        renderTransaksiList();
-        updateStatistik();
-        showToast(res.message);
-      }
-    })
-    .simpanTransaksi(payload);
-}
-
-function renderTransaksiList() {
-  var list = appState.transaksiList;
-  var html = '';
-  for (var i = 0; i < list.length; i++) {
-    var t = list[i];
-    html += '<div class="card-box" style="padding:12px 14px; margin-bottom:10px;">' +
-      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">' +
-        '<span class="badge-kat">' + escapeHtml(t.kategoriLayanan) + '</span>' +
-        '<strong style="color:var(--emerald-dark); font-size:13px;">' + formatRupiah(t.nominal) + '</strong>' +
-      '</div>' +
-      '<div style="font-size:12.5px; font-weight:700;">' + escapeHtml(t.namaPemohon) + '</div>' +
-      '<div style="font-size:11px; color:var(--text-secondary);">' + escapeHtml(t.detailProdukTujuan) + ' • ' + escapeHtml(t.metodeBayar) + '</div>' +
-      '<div style="font-size:10px; color:var(--text-muted); margin-top:4px;">' + escapeHtml(t.idTransaksi) + ' • ' + escapeHtml(t.statusTransaksi) + '</div>' +
-    '</div>';
-  }
-  var el = document.getElementById('transaksiListContainer');
-  if (el) el.innerHTML = html || '<div class="card-box" style="text-align:center; font-size:12px;">Belum ada riwayat transaksi.</div>';
-  var admEl = document.getElementById('adminTransaksiContainer');
-  if (admEl) admEl.innerHTML = html || '<div style="font-size:12px;">Belum ada transaksi masuk.</div>';
-}
-
-function renderProfilSection() {
-  var container = document.getElementById('profilContentContainer');
-  if (!container) return;
-
-  var u = appState.currentUser;
-  var html = '';
-
-  if (u) {
-    var isVer = (u.statusVerifikasi === 'Terverifikasi');
-    html += '<div class="card-box" style="display:flex; align-items:center; gap:12px;">' +
-      '<div class="member-thumb" style="width:52px; height:52px; font-size:16px;">' + escapeHtml(u.namaLengkap.substring(0, 2).toUpperCase()) + '</div>' +
-      '<div style="flex:1; min-width:0;">' +
-        '<div style="font-size:14.5px; font-weight:800;">' + escapeHtml(u.namaLengkap) + '</div>' +
-        '<div style="font-size:11.5px; color:var(--text-secondary);">' + escapeHtml(u.nomorAnggota) + ' • Ranting ' + escapeHtml(u.desaRanting) + '</div>' +
-        '<span class="status-pill ' + (isVer ? 'status-verified' : 'status-pending') + '">' + escapeHtml(u.statusVerifikasi) + '</span>' +
-      '</div>' +
-    '</div>';
-  } else {
-    html += '<div class="card-box" style="text-align:center; padding:22px 16px;">' +
-      '<h3 class="sec-title" style="margin-bottom:6px;">Akun Warga &amp; Pengurus MWC</h3>' +
-      '<p style="font-size:12px; color:var(--text-secondary); margin-bottom:14px;">Masuk untuk mengakses KARTANU digital, riwayat ZIS/PPOB, atau panel pengurus MWC.</p>' +
-      '<button type="button" class="btn-primary" onclick="bukaPortalMasukTerpadu(\'warga\')">Masuk Akun Terpadu</button>' +
-    '</div>';
-  }
-
-  html += '<div class="card-box">' +
-    '<h3 class="sec-title" style="margin-bottom:10px;">Pintasan Akun &amp; Layanan</h3>' +
-    '<div style="display:grid; gap:8px;">' +
-      '<button type="button" class="btn-secondary" style="width:100%; justify-content:space-between;" onclick="switchTab(\'kartanu\', \'akun\')"><span>Lihat Kartu &amp; Barcode Saya</span><span>→</span></button>' +
-      '<button type="button" class="btn-secondary" style="width:100%; justify-content:space-between;" onclick="switchTab(\'layanan\', \'zis\')"><span>Layanan ZIS &amp; Bayar Zakat</span><span>→</span></button>' +
-      '<button type="button" class="btn-secondary" style="width:100%; justify-content:space-between;" onclick="switchTab(\'layanan\', \'ppob\')"><span>Riwayat PPOB, Pulsa &amp; Tagihan</span><span>→</span></button>' +
-      '<button type="button" class="btn-secondary" style="width:100%; justify-content:space-between;" onclick="toggleFloatingChat()"><span>Hubungi Sekretariat (Live Chat)</span><span>→</span></button>' +
-    '</div>' +
-  '</div>';
-
-  html += '<div class="card-box" style="border:1px solid var(--emerald-mid); background:var(--emerald-pastel);">' +
-    '<h3 class="sec-title" style="margin-bottom:4px;">Portal Pengurus MWC NU</h3>' +
-    '<p style="font-size:11.5px; color:var(--text-secondary); margin-bottom:10px;">Verifikasi pendaftaran anggota, cetak massal kartu A4, kelola berita, dan pengaturan identitas visual.</p>' +
-    '<button type="button" class="btn-primary" onclick="' + (appState.isAdmin ? 'kembaliKeModeLaptopAdmin()' : 'bukaPortalMasukTerpadu(\'admin\')') + '">' +
-      (appState.isAdmin ? 'Buka Workspace Admin Laptop' : 'Masuk Mode Admin MWC') +
-    '</button>' +
-  '</div>';
-
-  container.innerHTML = html;
-}
-
-function putarKompasManual(deg) {
-  var val = parseInt(deg, 10) || 0;
-  document.getElementById('compassRing').style.transform = 'rotate(' + (-val) + 'deg)';
-  var arah = 'Utara';
-  if (val >= 45 && val < 135) arah = 'Timur';
-  else if (val >= 135 && val < 225) arah = 'Selatan';
-  else if (val >= 225 && val < 315) arah = 'Barat';
-  document.getElementById('headingDegreeText').textContent = val + '° (' + arah + ')';
-}
-
-function aktifkanSensorKompas() {
-  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-    DeviceOrientationEvent.requestPermission()
-      .then(function(state) {
-        if (state === 'granted') mulaiListenerKompas();
-        else showToast('Izin sensor kompas ditolak.', true);
-      })
-      .catch(function() { showToast('Gunakan slider kalibrasi manual.', true); });
-  } else if (window.DeviceOrientationEvent) {
-    mulaiListenerKompas();
-    showToast('Sensor kompas diaktifkan. Gerakkan ponsel Anda.');
-  } else {
-    showToast('Perangkat ini tidak mendukung sensor kompas otomatis.', true);
-  }
-}
-
-function mulaiListenerKompas() {
-  window.addEventListener('deviceorientation', function(e) {
-    var heading = e.webkitCompassHeading || (e.alpha !== null ? 360 - e.alpha : 0);
-    var deg = Math.round(heading);
-    document.getElementById('manualCompassSlider').value = deg;
-    putarKompasManual(deg);
-  });
-}
-
-function prosesVerifikasiPin() {
-  var pin = String(document.getElementById('inpModalPin').value || '').trim();
-  if (!pin) return;
-
-  var btn = document.getElementById('btnKonfirmasiPin');
-  btn.disabled = true;
-  btn.textContent = 'Memeriksa PIN...';
-
-  if (!isGasEnvironment) {
-    btn.disabled = false;
-    btn.textContent = 'Buka Workspace Admin Laptop';
-    if (pin === '320604') {
-      appState.isAdmin = true;
-      appState.adminPin = pin;
-      tutupModal('modalPortalMasuk');
-      document.getElementById('inpModalPin').value = '';
-      updateHeaderAuthButton();
-      kembaliKeModeLaptopAdmin();
-      showToast('Berhasil masuk Workspace Admin MWC (Mode Laptop)!');
-    } else {
-      showToast('PIN salah! Gunakan PIN default: 320604', true);
+      return null;
     }
-    return;
-  }
 
-  google.script.run
-    .withSuccessHandler(function(res) {
-      btn.disabled = false;
-      btn.textContent = 'Buka Workspace Admin Laptop';
-      if (res && res.status === 'success') {
-        appState.isAdmin = true;
-        appState.adminPin = pin;
-        tutupModal('modalPortalMasuk');
-        document.getElementById('inpModalPin').value = '';
-        updateHeaderAuthButton();
-        kembaliKeModeLaptopAdmin();
-        showToast(res.message);
+    function buatUrlBerita(id) {
+      var base = window.location.origin + window.location.pathname;
+      return base + '?berita=' + encodeURIComponent(id);
+    }
+
+    function bukaDetailBerita(id) {
+      var b = cariObjekBeritaById(id);
+      if (!b) return;
+      STATE.beritaAktif = b;
+
+      document.getElementById('detailKategori').textContent = String(b.Kategori || b.kategori || 'Umum');
+      document.getElementById('detailJudul').textContent = String(b.Judul || b.judul || 'Tanpa Judul');
+      document.getElementById('detailMeta').textContent =
+        String(b.Penulis || b.penulis || 'Admin MWC NU') +
+        ((b.Tanggal || b.tanggal) ? (' • ' + String(b.Tanggal || b.tanggal)) : '');
+      document.getElementById('detailIsi').textContent = String(b.Isi || b.isi || '');
+
+      var gWrap = document.getElementById('detailGambarWrap');
+      var gambar = String(b.Gambar || b.gambar || '');
+      gWrap.innerHTML = gambar
+        ? '<img src="' + escapeHtml(gambar) + '" style="width:100%; border-radius:12px; max-height:260px; object-fit:cover;">'
+        : '';
+
+      document.getElementById('modalBerita').classList.add('active');
+    }
+
+    function shareBeritaById(id) {
+      var b = cariObjekBeritaById(id);
+      if (!b) return;
+      STATE.beritaAktif = b;
+      shareBeritaAktif();
+    }
+
+    function shareBeritaAktif() {
+      var b = STATE.beritaAktif;
+      if (!b) return;
+      var id = String(b.ID || b.id || '');
+      var judul = String(b.Judul || b.judul || 'Berita MWC NU Pancatengah');
+      var link = buatUrlBerita(id);
+
+      if (navigator.share) {
+        navigator.share({
+          title: judul,
+          text: judul + ' - KARTANU MWC NU Pancatengah',
+          url: link
+        }).catch(function() {});
       } else {
-        showToast(res ? res.message : 'PIN tidak valid', true);
+        salinLinkBeritaAktif();
       }
-    })
-    .verifyAdminPin(pin);
-}
+    }
 
-function logoutAdmin() {
-  appState.isAdmin = false;
-  appState.adminPin = '';
-  resetBatchSelection();
-  updateHeaderAuthButton();
-  switchTab('beranda');
-  showToast('Anda telah keluar dari Mode Admin.');
-}
+    function shareKeWhatsApp() {
+      var b = STATE.beritaAktif;
+      if (!b) return;
+      var id = String(b.ID || b.id || '');
+      var judul = String(b.Judul || b.judul || 'Berita MWC NU Pancatengah');
+      var link = buatUrlBerita(id);
+      var pesan = encodeURIComponent(judul + '\n\nBaca selengkapnya:\n' + link);
+      window.open('https://wa.me/?text=' + pesan, '_blank');
+    }
 
-function submitGantiPin() {
-  var pinLama = document.getElementById('inpPinLama').value;
-  var pinBaru = document.getElementById('inpPinBaru').value;
-  if (!isGasEnvironment) {
-    showToast('PIN Admin berhasil diperbarui (Preview Mode).');
-    document.getElementById('inpPinLama').value = '';
-    document.getElementById('inpPinBaru').value = '';
-    return;
-  }
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res && res.status === 'success') {
-        appState.adminPin = pinBaru;
-        document.getElementById('inpPinLama').value = '';
-        document.getElementById('inpPinBaru').value = '';
-        showToast(res.message);
+    function salinLinkBeritaAktif() {
+      var b = STATE.beritaAktif;
+      if (!b) return;
+      var id = String(b.ID || b.id || '');
+      var link = buatUrlBerita(id);
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(function() {
+          showToast('Tautan berita berhasil disalin!');
+        }).catch(function() {
+          showToast('Gagal menyalin tautan.');
+        });
       } else {
-        showToast(res ? res.message : 'Gagal mengubah PIN.', true);
+        showToast('Browser tidak mendukung salin otomatis.');
       }
-    })
-    .gantiPinAdmin(pinLama, pinBaru);
-}
+    }
 
-/**
- * ========================================================================
- * EXPORT KODE 3 FILE GOOGLE APPS SCRIPT (INDEX.HTML, CODE.GS, SETUP.GS)
- * ========================================================================
- */
-var GAS_CODE_GS_SOURCE = [
-  '/**',
-  ' * code.gs - Backend Google Apps Script KARTANU MWC NU Pancatengah (320604)',
-  ' */',
-  'var SHEET_ANGGOTA = "DataAnggota";',
-  'var SHEET_BERITA = "Berita";',
-  'var SHEET_TRANSAKSI = "Transaksi";',
-  'var SHEET_CHAT = "PesanBantuan";',
-  'var SHEET_KATALOG = "KatalogPPOB";',
-  'var SHEET_PENGATURAN = "Pengaturan";',
-  '',
-  'function doGet() {',
-  '  return HtmlService.createHtmlOutputFromFile("index")',
-  '    .setTitle("KARTANU MWC NU Pancatengah (320604)")',
-  '    .addMetaTag("viewport", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no")',
-  '    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);',
-  '}',
-  '',
-  'function getDb_() {',
-  '  return SpreadsheetApp.getActiveSpreadsheet();',
-  '}',
-  '',
-  'function readSheetObjects_(sheetName) {',
-  '  var sh = getDb_().getSheetByName(sheetName);',
-  '  if (!sh) return [];',
-  '  var values = sh.getDataRange().getValues();',
-  '  if (values.length < 2) return [];',
-  '  var headers = values[0];',
-  '  var out = [];',
-  '  for (var i = 1; i < values.length; i++) {',
-  '    var obj = {};',
-  '    for (var j = 0; j < headers.length; j++) {',
-  '      obj[String(headers[j])] = values[i][j] instanceof Date ? Utilities.formatDate(values[i][j], "Asia/Jakarta", "dd/MM/yyyy HH:mm:ss") : String(values[i][j] || "");',
-  '    }',
-  '    out.push(obj);',
-  '  }',
-  '  return out;',
-  '}',
-  '',
-  'function getPengaturanMap_() {',
-  '  var rows = readSheetObjects_(SHEET_PENGATURAN);',
-  '  var map = { adminPin: "320604", logoUrl: "", cardBgUrl: "", bankZis: "Bank Syariah Indonesia (BSI)", norekZis: "7192632064", atasNamaZis: "UPZIS LAZISNU MWC PANCATENGAH", noDanaZis: "081223456701", qrDanaUrl: "" };',
-  '  for (var i = 0; i < rows.length; i++) {',
-  '    if (rows[i].kunci) map[rows[i].kunci] = rows[i].nilai;',
-  '  }',
-  '  return map;',
-  '}',
-  '',
-  'function setPengaturan_(kunci, nilai) {',
-  '  var sh = getDb_().getSheetByName(SHEET_PENGATURAN);',
-  '  var vals = sh.getDataRange().getValues();',
-  '  for (var i = 1; i < vals.length; i++) {',
-  '    if (String(vals[i][0]) === kunci) { sh.getRange(i + 1, 2).setValue(nilai); return; }',
-  '  }',
-  '  sh.appendRow([kunci, nilai]);',
-  '}',
-  '',
-  'function getInitialData() {',
-  '  var p = getPengaturanMap_();',
-  '  delete p.adminPin;',
-  '  var allAnggota = readSheetObjects_(SHEET_ANGGOTA).reverse();',
-  '  var verifiedCount = allAnggota.filter(function(a){ return a.statusVerifikasi === "Terverifikasi"; }).length;',
-  '  return {',
-  '    status: "success",',
-  '    pengaturan: p,',
-  '    katalog: readSheetObjects_(SHEET_KATALOG),',
-  '    anggota: { items: allAnggota.slice(0, 50), hasMore: allAnggota.length > 50, totalAll: allAnggota.length, totalVerified: verifiedCount },',
-  '    berita: { items: readSheetObjects_(SHEET_BERITA).reverse().slice(0, 20), hasMore: false },',
-  '    transaksi: { items: readSheetObjects_(SHEET_TRANSAKSI).reverse().slice(0, 30) },',
-  '    pesanBantuan: { items: readSheetObjects_(SHEET_CHAT).reverse().slice(0, 30) }',
-  '  };',
-  '}',
-  '',
-  'function verifyAdminPin(pin) {',
-  '  var p = getPengaturanMap_();',
-  '  if (String(pin) === String(p.adminPin)) return { status: "success", message: "Berhasil masuk Workspace Admin MWC!" };',
-  '  return { status: "error", message: "PIN Keamanan salah!" };',
-  '}',
-  '',
-  'function gantiPinAdmin(pinLama, pinBaru) {',
-  '  var p = getPengaturanMap_();',
-  '  if (String(pinLama) !== String(p.adminPin)) return { status: "error", message: "PIN lama tidak sesuai." };',
-  '  setPengaturan_("adminPin", String(pinBaru));',
-  '  return { status: "success", message: "PIN Admin berhasil diperbarui!" };',
-  '}',
-  '',
-  'function loginAnggota(identifier, password) {',
-  '  var list = readSheetObjects_(SHEET_ANGGOTA);',
-  '  var idLow = String(identifier || "").trim().toLowerCase();',
-  '  for (var i = 0; i < list.length; i++) {',
-  '    var a = list[i];',
-  '    if ((a.nik === identifier || a.noHp === identifier || a.nomorAnggota.toLowerCase() === idLow) && String(a.kataSandi || "") === String(password || "")) {',
-  '      delete a.kataSandi;',
-  '      return { status: "success", anggota: a, message: "Selamat datang, " + a.namaLengkap };',
-  '    }',
-  '  }',
-  '  return { status: "error", message: "Identitas atau kata sandi tidak cocok." };',
-  '}',
-  '',
-  'function simpanAnggota(payload) {',
-  '  var sh = getDb_().getSheetByName(SHEET_ANGGOTA);',
-  '  var now = Utilities.formatDate(new Date(), "Asia/Jakarta", "dd/MM/yyyy HH:mm:ss");',
-  '  if (payload.isEdit) {',
-  '    var vals = sh.getDataRange().getValues();',
-  '    for (var i = 1; i < vals.length; i++) {',
-  '      if (String(vals[i][0]) === String(payload.nomorAnggota)) {',
-  '        sh.getRange(i + 1, 3, 1, 8).setValues([[payload.nik, payload.namaLengkap, payload.tempatTglLahir, payload.jenisKelamin, payload.alamatLengkap, payload.desaRanting, payload.noHp, payload.banomLembaga]]);',
-  '        if (payload.fotoBase64Url) sh.getRange(i + 1, 11).setValue(payload.fotoBase64Url);',
-  '        if (payload.kataSandi) sh.getRange(i + 1, 13).setValue(payload.kataSandi);',
-  '        return { status: "success", anggota: payload, message: "Data anggota berhasil diperbarui." };',
-  '      }',
-  '    }',
-  '    return { status: "error", message: "Anggota tidak ditemukan." };',
-  '  }',
-  '  var noUrut = ("000" + sh.getLastRow()).slice(-3) + ".320604." + new Date().getFullYear();',
-  '  sh.appendRow([noUrut, now, payload.nik, payload.namaLengkap, payload.tempatTglLahir, payload.jenisKelamin, payload.alamatLengkap, payload.desaRanting, payload.noHp, payload.banomLembaga, payload.fotoBase64Url || "", "Menunggu Verifikasi", payload.kataSandi || "1234"]);',
-  '  payload.nomorAnggota = noUrut; payload.tanggalDaftar = now; payload.statusVerifikasi = "Menunggu Verifikasi";',
-  '  return { status: "success", anggota: payload, message: "Pendaftaran berhasil! Menunggu verifikasi Admin MWC." };',
-  '}',
-  '',
-  'function verifikasiAnggota(noAnggota, statusBaru, pin) {',
-  '  if (verifyAdminPin(pin).status !== "success") return { status: "error", message: "Akses ditolak." };',
-  '  var sh = getDb_().getSheetByName(SHEET_ANGGOTA);',
-  '  var vals = sh.getDataRange().getValues();',
-  '  for (var i = 1; i < vals.length; i++) {',
-  '    if (String(vals[i][0]) === String(noAnggota)) { sh.getRange(i + 1, 12).setValue(statusBaru); return { status: "success", message: "Status diperbarui menjadi " + statusBaru }; }',
-  '  }',
-  '  return { status: "error", message: "Data tidak ditemukan." };',
-  '}',
-  '',
-  'function verifikasiBatchAnggota(ids, pin) {',
-  '  if (verifyAdminPin(pin).status !== "success") return { status: "error", message: "Akses ditolak." };',
-  '  var sh = getDb_().getSheetByName(SHEET_ANGGOTA);',
-  '  var vals = sh.getDataRange().getValues();',
-  '  var cnt = 0;',
-  '  for (var i = 1; i < vals.length; i++) {',
-  '    if (ids.indexOf(String(vals[i][0])) !== -1) { sh.getRange(i + 1, 12).setValue("Terverifikasi"); cnt++; }',
-  '  }',
-  '  return { status: "success", message: cnt + " anggota berhasil diverifikasi massal!" };',
-  '}',
-  '',
-  'function hapusAnggota(noAnggota, pin) {',
-  '  if (verifyAdminPin(pin).status !== "success") return { status: "error", message: "Akses ditolak." };',
-  '  var sh = getDb_().getSheetByName(SHEET_ANGGOTA);',
-  '  var vals = sh.getDataRange().getValues();',
-  '  for (var i = 1; i < vals.length; i++) {',
-  '    if (String(vals[i][0]) === String(noAnggota)) { sh.deleteRow(i + 1); return { status: "success", message: "Data anggota berhasil dihapus." }; }',
-  '  }',
-  '  return { status: "error", message: "Data tidak ditemukan." };',
-  '}',
-  '',
-  'function getAnggotaPaginated(opts) {',
-  '  var list = readSheetObjects_(SHEET_ANGGOTA).reverse();',
-  '  var kw = String(opts.search || "").toLowerCase();',
-  '  var st = String(opts.status || "Semua");',
-  '  var filtered = list.filter(function(a){',
-  '    var okSt = (st === "Semua" || a.statusVerifikasi === st);',
-  '    var okKw = (!kw || (a.nomorAnggota + " " + a.namaLengkap + " " + a.nik + " " + a.desaRanting).toLowerCase().indexOf(kw) !== -1);',
-  '    return okSt && okKw;',
-  '  });',
-  '  var off = Number(opts.offset || 0), lim = Number(opts.limit || 20);',
-  '  return { status: "success", items: filtered.slice(off, off + lim), hasMore: filtered.length > off + lim };',
-  '}',
-  '',
-  'function simpanBerita(payload, pin) {',
-  '  if (verifyAdminPin(pin).status !== "success") return { status: "error", message: "Akses ditolak." };',
-  '  var sh = getDb_().getSheetByName(SHEET_BERITA);',
-  '  var idB = "BRT-" + ("000" + sh.getLastRow()).slice(-3);',
-  '  var now = Utilities.formatDate(new Date(), "Asia/Jakarta", "dd/MM/yyyy HH:mm:ss");',
-  '  var txt = (payload.blocks || []).map(function(x){ return (x.type === "text" || x.type === "heading") ? x.content : ""; }).join(" ").trim();',
-  '  var ringkasan = (txt || payload.judulBerita).substring(0, 140);',
-  '  sh.appendRow([idB, now, payload.judulBerita, payload.kategori, ringkasan, txt, payload.coverUrl || "", payload.penulis, JSON.stringify(payload.blocks || [])]);',
-  '  return { status: "success", berita: { idBerita: idB, tanggalPublikasi: now, judulBerita: payload.judulBerita, kategori: payload.kategori, ringkasan: ringkasan, isiBerita: txt, gambarUrl: payload.coverUrl || "", penulis: payload.penulis, blokKonten: JSON.stringify(payload.blocks || []) }, message: "Berita berhasil diterbitkan!" };',
-  '}',
-  '',
-  'function getBeritaPaginated(lim, off, kat) {',
-  '  var list = readSheetObjects_(SHEET_BERITA).reverse();',
-  '  if (kat && kat !== "Semua") list = list.filter(function(b){ return b.kategori === kat; });',
-  '  return { status: "success", items: list.slice(off, off + lim), hasMore: list.length > off + lim };',
-  '}',
-  '',
-  'function simpanTransaksi(payload) {',
-  '  var sh = getDb_().getSheetByName(SHEET_TRANSAKSI);',
-  '  var idT = "TRX-" + ("0000" + sh.getLastRow()).slice(-4);',
-  '  var now = Utilities.formatDate(new Date(), "Asia/Jakarta", "dd/MM/yyyy HH:mm:ss");',
-  '  sh.appendRow([idT, now, payload.nomorAnggota || "-", payload.namaPemohon, payload.kategoriLayanan, payload.detailProdukTujuan || "-", payload.nominal, payload.metodeBayar, "Menunggu Konfirmasi"]);',
-  '  payload.idTransaksi = idT; payload.tanggal = now; payload.statusTransaksi = "Menunggu Konfirmasi";',
-  '  return { status: "success", transaksi: payload, message: "Transaksi berhasil dicatat!" };',
-  '}',
-  '',
-  'function simpanPesanBantuan(payload) {',
-  '  var sh = getDb_().getSheetByName(SHEET_CHAT);',
-  '  var idP = "CHT-" + ("0000" + sh.getLastRow()).slice(-4);',
-  '  var now = Utilities.formatDate(new Date(), "Asia/Jakarta", "dd/MM/yyyy HH:mm:ss");',
-  '  sh.appendRow([idP, now, payload.nomorAnggota || "", payload.namaPengirim, payload.noHp || "", payload.pesanWarga, "", "Menunggu Balasan"]);',
-  '  payload.idPesan = idP; payload.waktu = now; payload.balasanAdmin = ""; payload.statusPesan = "Menunggu Balasan";',
-  '  return { status: "success", pesan: payload, message: "Pesan terkirim ke Admin MWC!" };',
-  '}',
-  '',
-  'function balasPesanBantuan(idPesan, balasan, pin) {',
-  '  if (verifyAdminPin(pin).status !== "success") return { status: "error", message: "Akses ditolak." };',
-  '  var sh = getDb_().getSheetByName(SHEET_CHAT);',
-  '  var vals = sh.getDataRange().getValues();',
-  '  for (var i = 1; i < vals.length; i++) {',
-  '    if (String(vals[i][0]) === String(idPesan)) {',
-  '      sh.getRange(i + 1, 7, 1, 2).setValues([[balasan, "Dibalas"]]);',
-  '      return { status: "success", message: "Balasan berhasil dikirim!" };',
-  '    }',
-  '  }',
-  '  return { status: "error", message: "Pesan tidak ditemukan." };',
-  '}',
-  '',
-  'function simpanLogoMwc(url, pin) {',
-  '  if (verifyAdminPin(pin).status !== "success") return { status: "error", message: "Akses ditolak." };',
-  '  setPengaturan_("logoUrl", url || "");',
-  '  return { status: "success", logoUrl: url || "", message: "Logo MWC berhasil diperbarui!" };',
-  '}',
-  '',
-  'function simpanLatarKartu(url, pin) {',
-  '  if (verifyAdminPin(pin).status !== "success") return { status: "error", message: "Akses ditolak." };',
-  '  setPengaturan_("cardBgUrl", url || "");',
-  '  return { status: "success", cardBgUrl: url || "", message: "Latar kartu berhasil diperbarui!" };',
-  '}',
-  '',
-  'function simpanPengaturanBayar(payload, pin) {',
-  '  if (verifyAdminPin(pin).status !== "success") return { status: "error", message: "Akses ditolak." };',
-  '  if (payload.resetQr) setPengaturan_("qrDanaUrl", "");',
-  '  else {',
-  '    setPengaturan_("bankZis", payload.bankZis || "");',
-  '    setPengaturan_("norekZis", payload.norekZis || "");',
-  '    setPengaturan_("atasNamaZis", payload.atasNamaZis || "");',
-  '    setPengaturan_("noDanaZis", payload.noDanaZis || "");',
-  '    if (payload.qrDanaUrl) setPengaturan_("qrDanaUrl", payload.qrDanaUrl);',
-  '  }',
-  '  var p = getPengaturanMap_(); delete p.adminPin;',
-  '  return { status: "success", pengaturan: p, message: "Pengaturan rekening & QR DANA tersimpan!" };',
-  '}',
-  '',
-  'function simpanItemKatalog(payload, pin) {',
-  '  if (verifyAdminPin(pin).status !== "success") return { status: "error", message: "Akses ditolak." };',
-  '  var sh = getDb_().getSheetByName(SHEET_KATALOG);',
-  '  var kode = "PRD-" + ("000" + sh.getLastRow()).slice(-3);',
-  '  sh.appendRow([kode, payload.kategoriLayanan, payload.namaProduk, payload.hargaJual, payload.keterangan]);',
-  '  payload.kodeProduk = kode;',
-  '  return { status: "success", item: payload, message: "Produk ditambahkan!" };',
-  '}',
-  '',
-  'function hapusItemKatalog(kode, pin) {',
-  '  if (verifyAdminPin(pin).status !== "success") return { status: "error", message: "Akses ditolak." };',
-  '  var sh = getDb_().getSheetByName(SHEET_KATALOG);',
-  '  var vals = sh.getDataRange().getValues();',
-  '  for (var i = 1; i < vals.length; i++) {',
-  '    if (String(vals[i][0]) === String(kode)) { sh.deleteRow(i + 1); return { status: "success", message: "Produk dihapus." }; }',
-  '  }',
-  '  return { status: "error", message: "Produk tidak ditemukan." };',
-  '}'
-].join('\n');
+    /**
+     * Cek jika URL dibuka dengan parameter ?berita=ID
+     */
+    function cekParameterUrlBerita() {
+      var params = new URLSearchParams(window.location.search);
+      var idBerita = params.get('berita');
+      if (idBerita) {
+        bukaDetailBerita(idBerita);
+      }
+    }
 
-var GAS_SETUP_GS_SOURCE = [
-  '/**',
-  ' * setup.gs - Jalankan fungsi setupDatabaseMWC() SEKALI untuk menyiapkan semua sheet otomatis',
-  ' */',
-  'function setupDatabaseMWC() {',
-  '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
-  '  var schemas = {',
-  '    "DataAnggota": ["nomorAnggota","tanggalDaftar","nik","namaLengkap","tempatTglLahir","jenisKelamin","alamatLengkap","desaRanting","noHp","banomLembaga","fotoBase64Url","statusVerifikasi","kataSandi"],',
-  '    "Berita": ["idBerita","tanggalPublikasi","judulBerita","kategori","ringkasan","isiBerita","gambarUrl","penulis","blokKonten"],',
-  '    "Transaksi": ["idTransaksi","tanggal","nomorAnggota","namaPemohon","kategoriLayanan","detailProdukTujuan","nominal","metodeBayar","statusTransaksi"],',
-  '    "PesanBantuan": ["idPesan","waktu","nomorAnggota","namaPengirim","noHp","pesanWarga","balasanAdmin","statusPesan"],',
-  '    "KatalogPPOB": ["kodeProduk","kategoriLayanan","namaProduk","hargaJual","keterangan"],',
-  '    "Pengaturan": ["kunci","nilai"]',
-  '  };',
-  '',
-  '  Object.keys(schemas).forEach(function(name) {',
-  '    var sh = ss.getSheetByName(name) || ss.insertSheet(name);',
-  '    if (sh.getLastRow() === 0) {',
-  '      sh.appendRow(schemas[name]);',
-  '      sh.getRange(1, 1, 1, schemas[name].length).setFontWeight("bold").setBackground("#103227").setFontColor("#FFFFFF");',
-  '    }',
-  '  });',
-  '',
-  '  var shSet = ss.getSheetByName("Pengaturan");',
-  '  if (shSet.getLastRow() === 1) {',
-  '    shSet.appendRow(["adminPin", "320604"]);',
-  '    shSet.appendRow(["bankZis", "Bank Syariah Indonesia (BSI)"]);',
-  '    shSet.appendRow(["norekZis", "7192632064"]);',
-  '    shSet.appendRow(["atasNamaZis", "UPZIS LAZISNU MWC PANCATENGAH"]);',
-  '    shSet.appendRow(["noDanaZis", "081223456701"]);',
-  '  }',
-  '',
-  '  Logger.log("Setup Database KARTANU MWC NU Pancatengah (320604) Selesai!");',
-  '}'
-].join('\n');
+    /**
+     * Modal & Pendaftaran Anggota
+     */
+    function bukaModalDaftar() {
+      document.getElementById('modalDaftar').classList.add('active');
+    }
 
-function bukaModalExportKodeGas() {
-  pilihTabKodeGas('index');
-  document.getElementById('modalExportKodeGas').classList.add('open');
-}
+    function tutupModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
 
-function pilihTabKodeGas(tab) {
-  appState.activeGasCodeTab = tab;
-  var keys = ['index', 'code', 'setup'];
-  for (var i = 0; i < keys.length; i++) {
-    var btn = document.getElementById('tabGas-' + keys[i]);
-    if (btn) btn.classList.remove('active');
-  }
-  var activeBtn = document.getElementById('tabGas-' + tab);
-  if (activeBtn) activeBtn.classList.add('active');
+    function tutupModalOverlay(e, id) {
+      if (e.target && e.target.id === id) {
+        tutupModal(id);
+      }
+    }
 
-  var lbl = document.getElementById('lblActiveGasFile');
-  var viewer = document.getElementById('codeGasViewer');
-  if (tab === 'index') {
-    lbl.textContent = 'File: index.html (Antarmuka Web Lengkap)';
-    viewer.textContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-  } else if (tab === 'code') {
-    lbl.textContent = 'File: code.gs (Backend Google Apps Script)';
-    viewer.textContent = GAS_CODE_GS_SOURCE;
-  } else {
-    lbl.textContent = 'File: setup.gs (Inisialisasi Sheet Otomatis)';
-    viewer.textContent = GAS_SETUP_GS_SOURCE;
-  }
-}
+    function kirimDaftarAnggota() {
+      var nik = document.getElementById('regNik').value.trim();
+      var nama = document.getElementById('regNama').value.trim();
+      var ranting = document.getElementById('regRanting').value.trim();
+      var hp = document.getElementById('regHp').value.trim();
 
-function salinKodeGasAktif() {
-  var viewer = document.getElementById('codeGasViewer');
-  if (!viewer) return;
-  salinTeksClipboard(viewer.textContent, 'Kode ' + appState.activeGasCodeTab + ' berhasil disalin!');
-}
+      if (!GAS_API_URL) {
+        STATE.kartuAktif.nik = nik || STATE.kartuAktif.nik;
+        STATE.kartuAktif.nama = nama || STATE.kartuAktif.nama;
+        STATE.kartuAktif.ranting = ranting || STATE.kartuAktif.ranting;
+        document.getElementById('krtInputNama').value = STATE.kartuAktif.nama;
+        document.getElementById('krtInputRanting').value = STATE.kartuAktif.ranting;
+        tutupModal('modalDaftar');
+        gantiTab('kartanu');
+        showToast('Mode Pratinjau: Data diterapkan ke kartu KARTANU.');
+        return;
+      }
+
+      var btn = document.getElementById('btnKirimDaftar');
+      btn.disabled = true;
+      btn.textContent = 'Mengirim...';
+
+      var payload = {
+        action: 'daftarAnggota',
+        nik: nik,
+        nama: nama,
+        ranting: ranting,
+        no_hp: hp
+      };
+
+      apiPost(payload)
+        .then(function(res) {
+          btn.disabled = false;
+          btn.textContent = 'Kirim Pendaftaran';
+          if (res && res.success) {
+            showToast('Pendaftaran berhasil! ID: ' + res.id);
+            tutupModal('modalDaftar');
+            document.getElementById('regNik').value = '';
+            document.getElementById('regNama').value = '';
+            document.getElementById('regRanting').value = '';
+            document.getElementById('regHp').value = '';
+            muatDataAwal();
+          } else {
+            showToast((res && res.message) ? res.message : 'Pendaftaran gagal.');
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+          btn.textContent = 'Kirim Pendaftaran';
+          showToast('Gagal menghubungi server.');
+        });
+    }
+
+    // Inisialisasi saat DOM siap
+    document.addEventListener('DOMContentLoaded', muatDataAwal);
+  </script>
+</body>
+</html>
